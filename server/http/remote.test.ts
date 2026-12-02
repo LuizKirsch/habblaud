@@ -627,3 +627,55 @@ describe('cookie Secure e download da CA', () => {
     expect((await request(base, '/login')).body).toContain('/remote/ca.crt');
   });
 });
+
+describe('GET /api/time/abrir', () => {
+  const hubEnv = { HABBLAUD_HUB_URL: 'ws://10.0.0.5:4800', HABBLAUD_HUB_TOKEN: 'segredo-xyz', HABBLAUD_HUB_NOME: 'Ana' };
+  async function comHub<T>(fn: () => Promise<T>): Promise<T> {
+    const antes = Object.fromEntries(Object.keys(hubEnv).map((k) => [k, process.env[k]]));
+    Object.assign(process.env, hubEnv);
+    try {
+      return await fn();
+    } finally {
+      for (const [k, v] of Object.entries(antes)) v === undefined ? delete process.env[k] : (process.env[k] = v);
+    }
+  }
+  const host = { Host: 'localhost' };
+
+  it('302 para o hub com o token só no Location', async () => {
+    await comHub(async () => {
+      const h = await start();
+      const r = await request(h.localBase, '/api/time/abrir', { headers: host });
+      expect(r.status).toBe(302);
+      expect(r.headers.location).toBe('http://10.0.0.5:4800/?token=segredo-xyz');
+      expect(r.headers['cache-control']).toBe('no-store');
+      expect(r.headers['referrer-policy']).toBe('no-referrer');
+      expect(r.body).not.toContain('segredo');
+      const a = await request(h.localBase, '/api/time/abrir?p=Ana%20L%C3%BAcia', { headers: host });
+      expect(a.headers.location).toBe('http://10.0.0.5:4800/v/Ana%20L%C3%BAcia?p=Ana+L%C3%BAcia&token=segredo-xyz');
+    });
+  });
+
+  it('nome inválido é ignorado e vai à raiz', async () => {
+    await comHub(async () => {
+      const h = await start();
+      const r = await request(h.localBase, '/api/time/abrir?p=..%2F..%2Fx%3Fa', { headers: host });
+      expect(r.headers.location).toBe('http://10.0.0.5:4800/?token=segredo-xyz');
+    });
+  });
+
+  it('remoto 403 sem vazar o token; POST 405', async () => {
+    await comHub(async () => {
+      const h = await start();
+      const r = await request(h.remoteBase, '/api/time/abrir', { headers: { Cookie: await login(h.remoteBase) } });
+      expect(r.status).toBe(403);
+      expect(r.headers.location).toBeUndefined();
+      expect(r.body).not.toContain('segredo');
+      expect((await request(h.localBase, '/api/time/abrir', { method: 'POST', headers: host, body: {} })).status).toBe(405);
+    });
+  });
+
+  it('404 sem hub configurado', async () => {
+    const h = await start();
+    expect((await request(h.localBase, '/api/time/abrir', { headers: host })).status).toBe(404);
+  });
+});

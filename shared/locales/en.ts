@@ -3294,4 +3294,5 @@ export const EN: Readonly<Record<string, string>> = {
   "Ninguém online": "Nobody online",
   "Abrir o prédio": "Open the building",
   "o time só pode ser consultado pelo próprio computador (http://localhost ou http://127.0.0.1)": "the team can only be queried from this computer (http://localhost or http://127.0.0.1)",
+  "o time só pode ser aberto pelo próprio computador (http://localhost ou http://127.0.0.1)": "the team can only be opened from this computer (http://localhost or http://127.0.0.1)",
 };

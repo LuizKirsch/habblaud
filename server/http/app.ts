@@ -8,7 +8,7 @@ import type { DayStatsService } from '../history/daystats';
 import type { Office } from '../model/office';
 import type { CodexLive } from '../sources/codex/live';
 import type { SessionLookup } from '../sources/source';
-import { hubUrlParaCliente } from './hub-link';
+import { hubUrlParaCliente, urlAbrirHub } from './hub-link';
 import { criarColegas } from './hub-colegas';
 import { isJsonContentType, isLoopbackHost } from './guard';
 import type { RemoteFeature } from './remote';
@@ -416,6 +416,19 @@ export function createApiHandler(deps: ApiDeps): (req: IncomingMessage, res: Ser
       else if (!trusted(req) || (!deps.inDocker && !isLoopbackAddress(req.socket.remoteAddress))) {
         sendJson(res, 403, { error: denied(req, tr('o time só pode ser consultado pelo próprio computador (http://localhost ou http://127.0.0.1)')) });
       } else colegas().then((r) => sendJson(res, 200, r), (err) => fail(res, err));
+      return true;
+    }
+    if (path === '/api/time/abrir') {
+      // Abre o hub com o token do servidor (302 para ?token=, que o hub vira cookie): mesma trava do /api/time.
+      const destino = urlAbrirHub(process.env, url.searchParams.get('p'));
+      if (!isRead) methodNotAllowed(res, 'GET');
+      else if (!destino) sendJson(res, 404, { error: tr('rota desconhecida') });
+      else if (!trusted(req) || (!deps.inDocker && !isLoopbackAddress(req.socket.remoteAddress))) {
+        sendJson(res, 403, { error: denied(req, tr('o time só pode ser aberto pelo próprio computador (http://localhost ou http://127.0.0.1)')) });
+      } else {
+        res.writeHead(302, { Location: destino, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+        res.end();
+      }
       return true;
     }
     if (path === '/api/mod/summary') {

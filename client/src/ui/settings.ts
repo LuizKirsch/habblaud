@@ -1,5 +1,6 @@
 // Configurações (popover): opções do escritório, avisos, modo demonstração e Sobre (versão). O Habblaud World tem a
 // janela própria (ui/world/world-dialog.ts); daqui só sai a dica do tema em Aparência, que também vai para o prédio.
+import { andarUrl } from './time-menu';
 import { access, remoteLogout } from '../net/access';
 import type { UiComponent, UiContext } from './context';
 import { h, iconButton, setAttr, setHidden, setText } from './dom';
@@ -297,7 +298,8 @@ export class SettingsPopover implements UiComponent {
     setHidden(this.demoGroup, this.ctx.store.mock || access().remote);
     setHidden(this.remoteGroup, !access().remote);
     const hubUrl = access().hubUrl;
-    if (hubUrl) this.hubLink.href = hubUrl;
+    // Remoto: a rota local responde 403; o link volta a ser o do hub (sem token), como antes.
+    if (hubUrl) this.hubLink.href = access().remote ? hubUrl : andarUrl();
     setHidden(this.hubGroup, !hubUrl);
     this.about.render();
 

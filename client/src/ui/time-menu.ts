@@ -15,9 +15,9 @@ interface RespostaTime {
   indisponivel?: boolean;
 }
 
-/** Endereço do andar de um colega: `<hub>v/<nome>?p=<nome>`. */
-export function andarUrl(hubUrl: string, nome: string): string {
-  return `${hubUrl}v/${encodeURIComponent(nome)}?p=${encodeURIComponent(nome)}`;
+/** Rota local que abre o hub já autenticado (o servidor põe o token); com `nome`, no andar dele. */
+export function andarUrl(nome?: string): string {
+  return nome ? `/api/time/abrir?p=${encodeURIComponent(nome)}` : '/api/time/abrir';
 }
 
 export class TimeMenu {
@@ -88,9 +88,9 @@ export class TimeMenu {
     else {
       const outros = r.pessoas.filter((p) => p.nome !== r.eu);
       if (!outros.length) items.push(h('div', { class: 'ui-time-menu__note', text: tr('Ninguém online') }));
-      for (const p of outros) items.push(link(andarUrl(hubUrl, p.nome), p.nome, String(p.agentes)));
+      for (const p of outros) items.push(link(andarUrl(p.nome), p.nome, String(p.agentes)));
     }
-    items.push(link(hubUrl, tr('Abrir o prédio')));
+    items.push(link(andarUrl(), tr('Abrir o prédio')));
     this.menu.replaceChildren(...items);
   }
 }
