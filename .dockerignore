@@ -10,6 +10,9 @@
 !server/
 !scripts/build-server.mjs
 !scripts/build-info.mjs
+# O hub do time (hub/Dockerfile usa a raiz como contexto); o build dele roda dentro da imagem.
+!hub/
+hub/dist
 
 # Mesmo dentro das pastas incluídas: nada de lixo local.
 **/node_modules

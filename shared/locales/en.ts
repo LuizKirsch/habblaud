@@ -3273,4 +3273,14 @@ export const EN: Readonly<Record<string, string>> = {
   "Carimbo deixado na portaria: {0}": "Stamp left at the front desk: {0}",
   "Entre no prédio ou chegue mais perto da porta para carimbar.": "Go into the building or get closer to the door to stamp.",
   "O carimbo não foi deixado. Tente de novo.": "The stamp wasn't left. Try again.",
+
+  // server/hub/
+  "Compartilhamento com o hub desligado: {0} ausente ou inválida.": "Hub sharing is off: {0} is missing or invalid.",
+  "Compartilhando com {0} como {1} (nível {2}).": "Sharing with {0} as {1} (level {2}).",
+  "Compartilhamento com o hub falhou ao iniciar ({0}).": "Hub sharing failed to start ({0}).",
+  "Sem conexão com o hub ({0}); tentando de novo.": "No connection to the hub ({0}); trying again.",
+  "Sem conexão com o hub; tentando de novo.": "No connection to the hub; trying again.",
+  "O hub recusou o compartilhamento ({0}).": "The hub refused the sharing ({0}).",
+  "Falha ao enviar o escritório ao hub ({0}).": "Failed to send the office to the hub ({0}).",
+  "O escritório é grande demais para o hub; compartilhamento pausado.": "The office is too large for the hub; sharing paused.",
 };

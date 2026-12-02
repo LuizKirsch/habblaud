@@ -11,6 +11,8 @@ import { createApiHandler, sendJson } from './http/app';
 import { createRequestGuard, isLoopbackHost } from './http/guard';
 import { createRemoteGate, isRemoteRequest, loadSecret, RemoteSessions, startRemoteListener, type RemoteListener } from './http/remote';
 import { Hub } from './http/sse';
+import { parseHubConfig } from './hub/config';
+import { HubUplink } from './hub/uplink';
 import { createStaticHandler } from './http/static';
 import { TerminalStreams } from './http/terminal';
 import { createTimelineHandler } from './http/timeline';
@@ -147,6 +149,10 @@ late.agents = agents;
 const hub = new Hub(office, {
   canAnswer: (req) => (isRemoteRequest(req) ? !!config.remote?.allow.has('permissions') : isLoopbackHost(req.headers.host)),
 });
+// Envio opcional do escritório (filtrado) ao Habblaud Hub do time; sem HABBLAUD_HUB_URL fica desligado.
+const hubConfig = parseHubConfig();
+const hubUplink = hubConfig ? new HubUplink({ config: hubConfig, version: config.version, current: () => hub.current(), subscribe: (cb) => hub.onSnapshot(cb) }) : undefined;
+hubUplink?.start();
 // "Meu dia": amostra o escritório a cada segundo e persiste em <dataDir>/stats/ (ver history/daystats.ts).
 const stats = new DayStatsService({ dir: join(config.dataDir, 'stats'), snapshot: () => hub.current() });
 stats.load();
@@ -549,6 +555,7 @@ function shutdown(signal: string): void {
   agents.stop();
   accounts.stop();
   hub.stop();
+  hubUplink?.stop();
   terminals?.stop();
   timeline?.stop();
   permissions?.stop();

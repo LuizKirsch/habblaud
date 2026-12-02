@@ -10,6 +10,13 @@ do meio (0.**3**.0).
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Habblaud Hub (em teste, desligado por padrão):** com `HABBLAUD_HUB_URL` definida, o escritório pode ser enviado a um
+  hub na rede local e os colegas o veem pelo navegador, só para leitura. Sem a variável, nada muda. O nível padrão é
+  `discreto` (contagens e salas sem nome de projeto, sem atividade); `status` mostra o nome do projeto e o estado dos
+  agentes, e `aberto` ainda mostra a atividade atual, com máscara de segredos. O passo a passo está em `hub/LEIA-ME-TIME.md`.
+
 ## [1.0.3] - 2026-10-16
 
 ### Corrigido

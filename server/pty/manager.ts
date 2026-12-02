@@ -398,6 +398,9 @@ export class PtyManager {
     const { cwd, account, cols, rows } = plan;
     const env: NodeJS.ProcessEnv = { ...(this.opts.env ?? process.env), TERM: 'xterm-256color', COLORTERM: 'truecolor' };
     for (const k of INHERITED_SESSION_VARS) delete env[k];
+    // O segredo do hub é do Habblaud, não dos terminais/agentes que ele abre.
+    delete env.HABBLAUD_HUB_TOKEN;
+    delete env.HABBLAUD_HUB_URL;
     if (account.isDefault) delete env.CLAUDE_CONFIG_DIR;
     else env.CLAUDE_CONFIG_DIR = account.dir;
 

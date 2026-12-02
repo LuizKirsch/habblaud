@@ -1,0 +1,21 @@
+# Hub do Habblaud. Rode a partir desta pasta: o Compose lê o arquivo de variáveis ao lado (HUB_TOKEN, HUB_PUBLICAR).
+# O contexto de build é a raiz do repositório, por isso `context: ..`.
+services:
+  hub:
+    build:
+      context: ..
+      dockerfile: hub/Dockerfile
+    image: habblaud-hub:local
+    container_name: habblaud-hub
+    restart: unless-stopped
+    ports:
+      - "${HUB_PUBLICAR:-4800}:4800"
+    environment:
+      # Obrigatório: sem token o hub recusa subir. O valor fica só no arquivo de variáveis local, nunca aqui.
+      HUB_TOKEN: ${HUB_TOKEN:?defina o token em hub/.env}
+    # Endurecimento: o hub não grava nada em disco, então o sistema de arquivos é só leitura e sem capabilities.
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
