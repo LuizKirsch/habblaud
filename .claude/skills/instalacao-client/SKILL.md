@@ -78,9 +78,11 @@ se o PC dele está ligado e se a URL está certa". Não tente contornar.
 
 ## 5. Iniciar
 
-1. Escolha a porta: `4749` por padrão (a `4747` costuma ser o Habblaud normal do colega). Se `4749` estiver ocupada
-   (`ss -ltn` no Linux/WSL, `netstat -ano` no Windows), use `4751` e assim por diante. Use dados separados:
-   `HABBLAUD_DATA_DIR=~/.habblaud-time`.
+1. Escolha a porta: **`4747` (o padrão) se estiver livre** (`ss -ltn` no Linux/WSL, `netstat -ano` no Windows). É a que
+   os plugins de chat (etapa 5b) procuram sem configuração. Se a `4747` estiver ocupada (o colega já usa outro
+   Habblaud), use `4749` (depois `4751`...) e **avise**: para o chat funcionar, o Claude Code dele precisa ser aberto
+   com `HABBLAUD_PORT=<porta>` no ambiente. Nos comandos abaixo, troque `4749` pela porta escolhida. Use dados
+   separados: `HABBLAUD_DATA_DIR=~/.habblaud-time`.
 2. Inicie em segundo plano, a partir do repositório, com `HABBLAUD_HOST=127.0.0.1` (acesso só local), `HABBLAUD_UPDATE_CHECK=0`
    e as variáveis do hub:
 
@@ -108,6 +110,27 @@ curl -s -m 5 -H "Cookie: hub_token=<token>" <url-do-hub-em-http>/api/lista
 A resposta deve conter o `<nome>` do colega. Se não contiver, espere 5 segundos e tente de novo; se ainda não, mostre o
 log (sem o token) e pare.
 
+## 6b. Chat pelo escritório (opcional, **pergunte antes**)
+
+Explique em duas linhas: "o chat deixa você responder e mandar mensagens para as suas sessões do Claude Code pelo
+Habblaud (`http://127.0.0.1:<porta>`), só neste computador. Ele instala plugins no seu Claude Code (muda o
+`settings.json` das suas contas, com backup)". Só continue com um "sim" explícito. Requisitos: Claude Code **2.1.287 ou
+superior** (`claude --version`) e o comando `claude` no PATH; se faltar, pare esta etapa e diga como atualizar.
+
+```sh
+npm run mod:install -- --sem-permissoes
+```
+
+- Instala o mod e o plugin de **mensagens**. `--sem-permissoes` deixa de fora o plugin que **aprova pedidos de
+  permissão** pelo navegador: é mais poder, então só instale **sem** essa opção se o colega pedir.
+- Teste antes com `npm run mod:install -- --dry-run` se ele quiser ver o que muda. `npm run mod:status` mostra o estado e
+  `npm run mod:uninstall` desfaz tudo.
+- Depois: o colega **abre uma sessão nova** do Claude Code (ou roda `/reload-plugins`). O chat só chega às sessões
+  abertas depois da instalação.
+- Se a porta escolhida na etapa 5 não foi a `4747`, o Claude Code dele precisa ser aberto com `HABBLAUD_PORT=<porta>`.
+- Limite conhecido: mensagem que começa com `/` é recusada pelo plugin (ela executaria um comando como o usuário).
+- As mensagens só valem no Habblaud do próprio colega. Os visitantes do hub **não** podem escrever nada: o hub é somente leitura.
+
 Opcional, **pergunte antes**: criar `~/.habblaud-time/iniciar.sh` (permissão `600`, fora do repositório) com os comandos
 da etapa 5, para o colega religar depois com um comando só. Esse arquivo guarda o token; diga isso.
 
@@ -115,7 +138,8 @@ da etapa 5, para o colega religar depois com um comando só. Esse arquivo guarda
 
 Entregue ao colega, curto:
 
-- O Habblaud dele (com compartilhamento) está em `http://127.0.0.1:4749`.
+- O Habblaud dele (com compartilhamento) está em `http://127.0.0.1:<porta escolhida>` (4747 se estava livre).
+- Se instalou o chat (6b): abrir uma sessão nova do Claude Code e testar mandando uma mensagem pelo escritório.
 - O prédio do time (todos os escritórios): `<url-do-hub em http>/?token=<token>`. Avise que o link contém o token e não
   deve ser repassado fora do time.
 - Como parar de compartilhar: `kill $(cat ~/.habblaud-time/habblaud.pid)`.
