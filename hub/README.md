@@ -51,6 +51,11 @@ Sem `HUB_TOKENS`, quem tem o link de visita também publica, e pode publicar com
 
 O log de início do hub diz qual modo está ativo, sem mostrar tokens.
 
+## `GET /api/colegas`
+
+Para o menu "Time" do Habblaud de cada pessoa. Header `Authorization: Bearer <token>` (aceita `HUB_TOKEN` e, com `HUB_TOKENS`, qualquer token pessoal); sem ele ou errado, 401.
+Devolve só quem está online e não `fechado`: `[{ "nome": "Ana", "agentes": 2 }]`. Sem snapshot, projeto ou nível; `Cache-Control: no-store`, sem CORS.
+
 ## Atenção
 
 - **Sem TLS.** O tráfego, inclusive o token, vai em texto puro.

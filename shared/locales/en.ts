@@ -3290,4 +3290,8 @@ export const EN: Readonly<Record<string, string>> = {
   "O escritório é grande demais para o hub; compartilhamento pausado.": "The office is too large for the hub; sharing paused.",
   "Time": "Time",
   "Visitar o time": "Visit the team",
+  "Hub indisponível": "Hub unavailable",
+  "Ninguém online": "Nobody online",
+  "Abrir o prédio": "Open the building",
+  "o time só pode ser consultado pelo próprio computador (http://localhost ou http://127.0.0.1)": "the team can only be queried from this computer (http://localhost or http://127.0.0.1)",
 };

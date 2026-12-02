@@ -3307,4 +3307,8 @@ export const FR: Readonly<Record<string, string>> = {
   "O escritório é grande demais para o hub; compartilhamento pausado.": "Le bureau est trop volumineux pour le hub ; partage en pause.",
   "Time": "Équipe",
   "Visitar o time": "Visiter l'équipe",
+  "Hub indisponível": "Hub indisponible",
+  "Ninguém online": "Personne en ligne",
+  "Abrir o prédio": "Ouvrir l'immeuble",
+  "o time só pode ser consultado pelo próprio computador (http://localhost ou http://127.0.0.1)": "l'équipe ne peut être consultée que depuis cet ordinateur (http://localhost ou http://127.0.0.1)",
 };

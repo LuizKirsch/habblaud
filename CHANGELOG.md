@@ -21,6 +21,8 @@ do meio (0.**3**.0).
   Habblaud, o link "Visitar o time" em Configurações (só com `HABBLAUD_HUB_URL`). Há scripts e guia de início automático em
   `hub/INICIO-AUTOMATICO.md`. Mensagens com `/` (comandos do Claude Code) pelo escritório existem com opt-in desligado
   (`HABBLAUD_MENSAGENS_COMANDOS`); detalhes em `mod/habblaud-mensagens/NOTAS-COMANDOS.md`.
+- **Menu "Time" no Habblaud (em teste):** com `HABBLAUD_HUB_URL`, o cabeçalho lista os colegas online e leva ao andar de cada
+  um no hub (ou ao prédio todo). A consulta ao hub é feita pelo servidor; o token não vai ao navegador.
 
 ## [1.0.3] - 2026-10-16
 

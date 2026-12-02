@@ -428,3 +428,51 @@ describe('pessoa por parâmetro e limites de SSE', () => {
     }
   });
 });
+
+describe('/api/colegas', () => {
+  const PESSOAL = 'token-pessoal-da-ana-bem-longo';
+  const get = (auth?: string) => fetch(`${base}/api/colegas`, { headers: auth ? { authorization: auth } : {} });
+
+  it('401 sem token, com token errado e só com cookie', async () => {
+    for (const r of [await get(), await get('Bearer errado'), await fetch(`${base}/api/colegas`, { headers: { cookie: COOKIE } })]) {
+      expect(r.status).toBe(401);
+      expect(await r.json()).toEqual({ error: 'token ausente ou inválido' });
+    }
+  });
+
+  it('200 com token do time: formato exato, cabeçalhos de segurança e sem CORS', async () => {
+    const r = await get(`Bearer ${TOKEN}`);
+    expect(r.status).toBe(200);
+    expect(r.headers.get('cache-control')).toBe('no-store');
+    expect(r.headers.get('x-content-type-options')).toBe('nosniff');
+    expect([...r.headers.keys()].some((k) => k.startsWith('access-control-'))).toBe(false);
+    expect(await r.json()).toEqual([{ nome: 'Ana Silva', agentes: 1 }]);
+  });
+
+  it('modo por pessoa: token pessoal vale, errado não', async () => {
+    const hub2 = criarServidorHub({ token: TOKEN, clienteDir: dir, tokensPorNome: new Map([['Ana Silva', PESSOAL]]) });
+    await new Promise<void>((r) => hub2.servidor.listen(0, '127.0.0.1', r));
+    const url = `http://127.0.0.1:${(hub2.servidor.address() as AddressInfo).port}/api/colegas`;
+    try {
+      expect((await fetch(url, { headers: { authorization: `Bearer ${PESSOAL}` } })).status).toBe(200);
+      expect((await fetch(url, { headers: { authorization: `Bearer ${TOKEN}` } })).status).toBe(200);
+      expect((await fetch(url, { headers: { authorization: 'Bearer outro' } })).status).toBe(401);
+    } finally {
+      hub2.fechar();
+    }
+  });
+
+  it('pessoa fechada não aparece; rotas antigas intactas', async () => {
+    enviarWs({ t: 'nivel', nivel: 'fechado' });
+    await esperar(150);
+    expect(await (await get(`Bearer ${TOKEN}`)).json()).toEqual([]);
+    enviarWs({ t: 'nivel', nivel: 'aberto' });
+    await esperar(1100);
+    enviarWs({ t: 'snapshot', rev: 9, snapshot: snap(9) });
+    await esperar(150);
+    const l = await fetch(`${base}/api/lista`, { headers: { cookie: COOKIE } });
+    expect(l.status).toBe(200);
+    expect(((await l.json()) as unknown[])[0]).toMatchObject({ nome: 'Ana Silva', nivel: 'aberto', agentes: 1 });
+    expect((await fetch(`${base}/api/lista`, { headers: { authorization: `Bearer ${TOKEN}` } })).status).toBe(401);
+  });
+});

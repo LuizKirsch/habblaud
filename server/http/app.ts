@@ -9,6 +9,7 @@ import type { Office } from '../model/office';
 import type { CodexLive } from '../sources/codex/live';
 import type { SessionLookup } from '../sources/source';
 import { hubUrlParaCliente } from './hub-link';
+import { criarColegas } from './hub-colegas';
 import { isJsonContentType, isLoopbackHost } from './guard';
 import type { RemoteFeature } from './remote';
 import { handleSessionsRoute } from './sessions';
@@ -265,6 +266,7 @@ export function createApiHandler(deps: ApiDeps): (req: IncomingMessage, res: Ser
   const { office, hub, accounts } = deps;
   const terminals = deps.terminal ? deps.terminals : undefined;
   const hubUrl = hubUrlParaCliente();
+  const colegas = criarColegas();
 
   const isRemote = (req: IncomingMessage): boolean => !!deps.remote?.is(req);
   /**
@@ -405,6 +407,15 @@ export function createApiHandler(deps: ApiDeps): (req: IncomingMessage, res: Ser
         };
         sendJson(res, 200, access);
       }
+      return true;
+    }
+    if (path === '/api/time') {
+      // Faz a chamada ao hub com o token do servidor: só pelo próprio computador, como as demais rotas sensíveis.
+      if (!isRead) methodNotAllowed(res, 'GET');
+      else if (!colegas) sendJson(res, 404, { error: tr('rota desconhecida') });
+      else if (!trusted(req) || (!deps.inDocker && !isLoopbackAddress(req.socket.remoteAddress))) {
+        sendJson(res, 403, { error: denied(req, tr('o time só pode ser consultado pelo próprio computador (http://localhost ou http://127.0.0.1)')) });
+      } else colegas().then((r) => sendJson(res, 200, r), (err) => fail(res, err));
       return true;
     }
     if (path === '/api/mod/summary') {

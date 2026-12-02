@@ -440,6 +440,14 @@ export function criarServidorHub(opcoes: OpcoesHttp): { servidor: http.Server; g
       return json(res, 200, { remote: false, local: false, permissions: false, messages: false, terminal: false, spawn: false });
     }
 
+    // Consumido pelo servidor do Habblaud de cada pessoa (menu "Time"): Bearer em vez de cookie, só nome e nº de agentes.
+    if (caminho === '/api/colegas') {
+      const t = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1] ?? '';
+      const ok = tokenValido(t) || (t.length > 0 && [...(opcoes.tokensPorNome?.values() ?? [])].some((p) => igualTempoConstante(t, p)));
+      if (!ok) return json(res, 401, { error: 'token ausente ou inválido' });
+      return json(res, 200, loja.lista().map((p) => ({ nome: p.nome, agentes: p.agentes })));
+    }
+
     // ?token= válido vira cookie e some da URL (não fica no histórico nem em Referer).
     const tokenUrl = url.searchParams.get('token');
     if (!ehApi && tokenUrl !== null && tokenValido(tokenUrl)) {

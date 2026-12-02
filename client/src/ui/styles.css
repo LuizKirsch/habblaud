@@ -11147,3 +11147,42 @@ html.is-replay #world {
 .ui-world-chip__visitors[hidden] {
   display: none;
 }
+
+.ui-time-menu {
+  position: fixed;
+  z-index: 60;
+  min-width: 190px;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--ui-bg-solid);
+  border: 1px solid var(--ui-line-strong);
+  box-shadow: 0 14px 40px rgba(5, 7, 12, 0.5);
+  color: var(--ui-text);
+  font: 13px/1.4 var(--font-ui);
+}
+
+.ui-time-menu__item {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ui-time-menu__item:hover,
+.ui-time-menu__item:focus-visible {
+  background: var(--ui-bg-soft);
+}
+
+.ui-time-menu__count,
+.ui-time-menu__note {
+  color: var(--ui-muted);
+}
+
+.ui-time-menu__note {
+  padding: 6px 8px;
+}
