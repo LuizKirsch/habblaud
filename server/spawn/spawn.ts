@@ -105,7 +105,9 @@ export function cliArgs(req: SpawnRequest): string[] {
 export function createCliRunner(bin: string, timeoutMs = CLI_TIMEOUT_MS): CliRunner {
   return (req) =>
     new Promise((ok) => {
-      const child = execFile(bin, cliArgs(req), { cwd: req.folder, timeout: timeoutMs, windowsHide: true, encoding: 'utf8' }, (err, out, stderr) => {
+      // O token do hub é a identidade desta pessoa no time: o agente aberto aqui não o herda.
+      const { HABBLAUD_HUB_TOKEN: _token, HABBLAUD_HUB_URL: _url, ...env } = process.env;
+      const child = execFile(bin, cliArgs(req), { cwd: req.folder, env, timeout: timeoutMs, windowsHide: true, encoding: 'utf8' }, (err, out, stderr) => {
         const id = /backgrounded\s*·\s*([\w-]+)/.exec(out ?? '')?.[1];
         if (!err && id) return ok({ ok: true, id });
         const line = [stderr, out, err?.message].map((t) => (t ?? '').split('\n').map((l) => l.trim()).find(Boolean)).find(Boolean);

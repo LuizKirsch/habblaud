@@ -1,7 +1,7 @@
 // Testes do HTTP do hub: gateway real + `ws` em porta efêmera; o cliente do Habblaud é um index.html temporário.
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
-import type { AddressInfo } from 'node:net';
+import net, { type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -273,5 +273,158 @@ describe('/baixar', () => {
     expect(t).toContain('HABBLAUD_HUB_NIVEL');
     expect(t).toContain('sem TLS');
     expect(t).toContain('localhost:4747');
+  });
+});
+
+describe('/baixar no modo por pessoa (HUB_TOKENS)', () => {
+  it('manda usar o token pessoal com marcador e nunca imprime tokens', async () => {
+    const pessoal = 'token-pessoal-da-ana-1234';
+    const hub2 = criarServidorHub({ token: TOKEN, clienteDir: dir, tokensPorNome: new Map([['Ana', pessoal]]) });
+    await new Promise<void>((r) => hub2.servidor.listen(0, '127.0.0.1', r));
+    const p2 = (hub2.servidor.address() as AddressInfo).port;
+    try {
+      const t = await (await fetch(`http://127.0.0.1:${p2}/baixar`, { headers: { cookie: COOKIE } })).text();
+      expect(t).toContain('HABBLAUD_HUB_TOKEN=&#39;&lt;seu-token-pessoal&gt;&#39;');
+      expect(t).toContain('$env:HABBLAUD_HUB_TOKEN = &#39;&lt;seu-token-pessoal&gt;&#39;');
+      expect(t).toContain('token pessoal');
+      expect(t).not.toContain('segredo do time');
+      expect(t).not.toContain(TOKEN);
+      expect(t).not.toContain(pessoal);
+    } finally {
+      hub2.fechar();
+    }
+  });
+
+  it('sem o mapa mantém o texto atual (token do time no comando)', async () => {
+    const t = await (await fetch(`${base}/baixar`, { headers: { cookie: COOKIE } })).text();
+    expect(t).toContain(`HABBLAUD_HUB_TOKEN=&#39;${TOKEN}&#39;`);
+    expect(t).toContain('segredo do time');
+    expect(t).not.toContain('seu-token-pessoal');
+  });
+});
+
+describe('sockets mudos (slowloris)', () => {
+  it('mudos acima do teto antigo (256) são derrubados no prazo e o hub volta a atender coletor e visita', async () => {
+    // Teto global baixo de propósito: prova que o prazo do primeiro byte libera as vagas, não o teto.
+    const hub2 = criarServidorHub({ token: TOKEN, clienteDir: dir, maxConexoes: 64, prazoPrimeiroByteMs: 300 });
+    await new Promise<void>((r) => hub2.servidor.listen(0, '127.0.0.1', r));
+    const p2 = (hub2.servidor.address() as AddressInfo).port;
+    const mudos: net.Socket[] = [];
+    try {
+      const fechados = await Promise.all(
+        Array.from({ length: 300 }, () => {
+          const s = net.connect(p2, '127.0.0.1');
+          s.on('error', () => {});
+          mudos.push(s);
+          return new Promise<number>((ok) => s.on('close', () => ok(Date.now())));
+        }),
+      );
+      expect(fechados).toHaveLength(300);
+      expect(mudos.every((s) => s.destroyed)).toBe(true);
+
+      const saude = await fetch(`http://127.0.0.1:${p2}/saude`);
+      expect(saude.status).toBe(200);
+      const coletor = new WebSocket(`ws://127.0.0.1:${p2}/coletar`);
+      const msg = new Promise<string>((ok) => coletor.once('message', (d) => ok(d.toString())));
+      await new Promise((r) => coletor.once('open', r));
+      coletor.send(JSON.stringify({ t: 'hello', v: PROTOCOLO_VERSAO, token: TOKEN, nome: 'Bia', nivel: 'aberto', versao: '1' }));
+      expect(JSON.parse(await msg).t).toBe('welcome');
+      // Depois do upgrade o prazo do primeiro byte não vale mais: o coletor ocioso continua conectado.
+      await esperar(500);
+      expect(coletor.readyState).toBe(WebSocket.OPEN);
+      coletor.terminate();
+    } finally {
+      mudos.forEach((s) => s.destroy());
+      hub2.fechar();
+    }
+  });
+
+  it('SSE ocioso além do prazo do primeiro byte continua aberto (o prazo é só até a requisição)', async () => {
+    const hub2 = criarServidorHub({ token: TOKEN, clienteDir: dir, prazoPrimeiroByteMs: 200, pingMs: 60_000 });
+    await new Promise<void>((r) => hub2.servidor.listen(0, '127.0.0.1', r));
+    const p2 = (hub2.servidor.address() as AddressInfo).port;
+    try {
+      let fechou = false;
+      const req = await new Promise<http.ClientRequest>((ok) => {
+        const r = http.get({ host: '127.0.0.1', port: p2, path: '/api/stream', headers: { cookie: COOKIE }, agent: false }, (res) => {
+          res.resume();
+          res.on('close', () => (fechou = true));
+          ok(r);
+        });
+      });
+      await esperar(500);
+      expect(fechou).toBe(false);
+      req.destroy();
+    } finally {
+      hub2.fechar();
+    }
+  });
+});
+
+describe('Meu ambiente', () => {
+  const h = { cookie: COOKIE };
+  it('lista e faixa trazem o link e scripts da mesma origem (sem inline)', async () => {
+    const lista = await (await fetch(`${base}/`, { headers: h })).text();
+    expect(lista).toContain('id="meu-ambiente" href="http://127.0.0.1:4747/"');
+    expect(lista).toContain('id="porta"');
+    const v = await (await fetch(`${base}/v/Ana%20Silva`, { headers: h })).text();
+    expect(v).toContain('id="hub-meu" href="http://127.0.0.1:4747/"');
+    expect(v).toContain('<script src="/faixa.js" defer></script>');
+    const js = await fetch(`${base}/faixa.js`, { headers: h });
+    expect(js.status).toBe(200);
+    expect(js.headers.get('content-type')).toContain('javascript');
+    const t = await js.text();
+    expect(t).toContain('localStorage');
+    expect(t).toContain('65535');
+    expect((await fetch(`${base}/faixa.js`)).status).toBe(401);
+    expect(await (await fetch(`${base}/lista.js`, { headers: h })).text()).toContain('65535');
+  });
+});
+
+describe('estáticos e links simbólicos', () => {
+  it('link para fora do clienteDir não é servido; link interno continua', async () => {
+    symlinkSync(join(dirname2(dir), 'hub-http-segredo.txt'), join(dir, 'assets', 'fora.txt'));
+    symlinkSync(join(dir, 'assets', 'a.txt'), join(dir, 'assets', 'dentro.txt'));
+    const h = { cookie: COOKIE };
+    const fora = await raw('/assets/fora.txt', h);
+    expect(fora.body).not.toContain('segredo');
+    expect(fora.status).toBe(404);
+    expect(await (await fetch(`${base}/assets/dentro.txt`, { headers: h })).text()).toBe('ok');
+  });
+});
+
+describe('pessoa por parâmetro e limites de SSE', () => {
+  it('?p= vence o cookie em /api/snapshot', async () => {
+    const r = await fetch(`${base}/api/snapshot?p=Ana%20Silva`, { headers: { cookie: `${COOKIE}; hub_visita=Outra` } });
+    expect(((await r.json()) as { agents: unknown[] }).agents).toHaveLength(1);
+    const c = await fetch(`${base}/api/snapshot`, { headers: { cookie: `${COOKIE}; hub_visita=Outra` } });
+    expect(((await c.json()) as { agents: unknown[] }).agents).toHaveLength(0);
+  });
+
+  it('SSE acima do teto por IP recebe 503 e a vaga volta ao fechar', async () => {
+    const hub2 = criarServidorHub({ token: TOKEN, clienteDir: dir, maxSsePorIp: 2, maxSse: 10 });
+    await new Promise<void>((r) => hub2.servidor.listen(0, '127.0.0.1', r));
+    const p2 = (hub2.servidor.address() as AddressInfo).port;
+    const abrir = () =>
+      new Promise<{ status: number; req: http.ClientRequest }>((ok) => {
+        const req = http.get({ host: '127.0.0.1', port: p2, path: '/api/stream', headers: { cookie: COOKIE }, agent: false }, (res) => {
+          ok({ status: res.statusCode!, req });
+          res.resume();
+        });
+      });
+    try {
+      const a = await abrir();
+      const b = await abrir();
+      const c = await abrir();
+      expect([a.status, b.status, c.status]).toEqual([200, 200, 503]);
+      a.req.destroy();
+      await esperar(150);
+      const d = await abrir();
+      expect(d.status).toBe(200);
+      b.req.destroy();
+      d.req.destroy();
+    } finally {
+      hub2.fechar();
+    }
   });
 });

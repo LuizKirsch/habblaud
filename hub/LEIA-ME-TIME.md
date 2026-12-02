@@ -18,7 +18,9 @@ Defina estas variáveis no ambiente de quem inicia o Habblaud e reinicie o Habbl
 token. Os valores abaixo são fictícios:
 
 - `HABBLAUD_HUB_URL`: endereço do hub, do jeito que o dono enviou (ex.: `ws://192.168.0.10:4800`; `http://...` também funciona, o caminho do WebSocket é acrescentado sozinho).
-- `HABBLAUD_HUB_TOKEN`: o token enviado pelo dono (ex.: `COLE_O_TOKEN_AQUI`).
+- `HABBLAUD_HUB_TOKEN`: o token enviado pelo dono (ex.: `COLE_O_TOKEN_AQUI`). Se o hub estiver com token por
+  pessoa, é o **seu** token pessoal, que só funciona com o seu nome em `HABBLAUD_HUB_NOME` (escrito igual, com as
+  mesmas maiúsculas). Não é o token do link de visita.
 - `HABBLAUD_HUB_NOME`: como você aparece para o time, de 3 a 20 caracteres (ex.: `Ana`).
 - `HABBLAUD_HUB_NIVEL`: quanto você mostra (veja os níveis abaixo). Se não definir, vale `discreto`.
 
@@ -88,7 +90,8 @@ Depois que você se desconecta, o hub tira você da lista em cerca de 30 segundo
 ## O que NÃO fazer
 
 - **Nunca** defina `HABBLAUD_HOST=0.0.0.0`. Isso expõe o seu Habblaud na rede. O padrão, `127.0.0.1`, deve ficar como está.
-- Não repasse o token fora do time.
+- Não repasse o token fora do time. Token pessoal não se empresta: com ele, outra pessoa publica como você. Se vazar,
+  peça ao dono para trocar.
 - Não coloque token, senha ou dado de cliente em prints, prompts ou comandos.
 
 ## Avisos

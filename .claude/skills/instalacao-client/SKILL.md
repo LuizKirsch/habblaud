@@ -10,7 +10,8 @@ Você está ajudando um colega do time a ligar o Habblaud dele ao hub do time. O
 escritório desta máquina aos colegas. Nada é executado por comando vindo do hub.
 
 Argumentos recebidos (`$ARGUMENTS`): `<url-do-hub> <token> <nome> [nivel]`. Exemplo: `http://192.168.0.10:4800 TOKEN Ana aberto`.
-Se faltar algum, **pergunte** (URL, token, nome de 3 a 20 caracteres). `nivel` é opcional; veja a etapa 3.
+Se faltar algum, **pergunte** (URL, token, nome de 3 a 20 caracteres). O `<token>` é o que o dono mandou **para esta
+pessoa**: o token pessoal, se o hub usa um por pessoa, ou o token do time. O nome tem de ser exatamente o combinado com o dono. `nivel` é opcional; veja a etapa 3.
 
 Regras desta skill:
 - Responda em português. Explique cada etapa em uma linha, sem enrolar.
@@ -128,7 +129,7 @@ npm run mod:install -- --sem-permissoes
 - Depois: o colega **abre uma sessão nova** do Claude Code (ou roda `/reload-plugins`). O chat só chega às sessões
   abertas depois da instalação.
 - Se a porta escolhida na etapa 5 não foi a `4747`, o Claude Code dele precisa ser aberto com `HABBLAUD_PORT=<porta>`.
-- Limite conhecido: mensagem que começa com `/` é recusada pelo plugin (ela executaria um comando como o usuário).
+- Mensagem que começa com `/` é recusada por padrão (ela executaria um comando como o usuário). Opt-in: abrir o Claude Code com `HABBLAUD_MENSAGENS_COMANDOS=1` libera só `/compact /clear /context /cost /model /help /status`, em uma linha, e só pelo Habblaud local.
 - As mensagens só valem no Habblaud do próprio colega. Os visitantes do hub **não** podem escrever nada: o hub é somente leitura.
 
 Opcional, **pergunte antes**: criar `~/.habblaud-time/iniciar.sh` (permissão `600`, fora do repositório) com os comandos
@@ -142,6 +143,8 @@ Entregue ao colega, curto:
 - Se instalou o chat (6b): abrir uma sessão nova do Claude Code e testar mandando uma mensagem pelo escritório.
 - O prédio do time (todos os escritórios): `<url-do-hub em http>/?token=<token>`. Avise que o link contém o token e não
   deve ser repassado fora do time.
+- No Habblaud dele, o botão "Visitar o time" (Configurações > Time) abre o prédio; no hub, "Meu ambiente" volta ao dele.
+- Para atualizar depois: `/atualizar-client`.
 - Como parar de compartilhar: `kill $(cat ~/.habblaud-time/habblaud.pid)`.
 - Para religar depois: `~/.habblaud-time/iniciar.sh` (se foi criado) ou repetir `/instalacao-client`.
 - Lembrar: o compartilhamento só funciona no mesmo Wi-Fi do dono, enquanto o PC dele estiver ligado.

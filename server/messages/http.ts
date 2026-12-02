@@ -1,7 +1,7 @@
 // Rotas das mensagens pelo escritório. A trava (recurso ligado + Host local) já foi conferida em http/app.ts; o
 // guard (http/guard.ts) já exigiu JSON e Origin local nos POST (contra CSRF).
 //
-//   POST /api/messages          (página)  {agentId, text}: 201 OutboxMessage (queued) | 400 | 404 | 409 | 429
+//   POST /api/messages          (página)  {agentId, text}: 201 OutboxMessage (queued) | 400 | 403 (comando pela porta remota) | 404 | 409 | 429
 //   GET  /api/messages/:id      (página)  situação da mensagem: 200 OutboxMessage | 404
 //   POST /api/mod/inbox         (plugin)  {session, account?}: 200 {messages: InboxMessage[]} (e marca a presença)
 //   POST /api/mod/inbox/ack     (plugin)  {session, results: [{id, ok, error?}]}: 200 {ok: true}
@@ -10,6 +10,8 @@
 //   POST /api/codex/bridge/ack  (auxiliar) {results: [{id, ok, error?}]}: 200 {ok: true}
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { HttpError, readJson, sendJson } from '../http/app';
+import { isRemoteRequest } from '../http/remote';
+import { ehComando } from './comandos';
 import { InvalidRequest, MAX_OPEN, type MessageRegistry } from './registry';
 import { tr } from '../../shared/i18n';
 
@@ -27,9 +29,21 @@ function fail(res: ServerResponse, err: unknown): void {
   else sendJson(res, 500, { error: tr('erro interno') });
 }
 
-export function createMessageRoutes(registry: MessageRegistry): (req: IncomingMessage, res: ServerResponse, path: string) => void {
+export function createMessageRoutes(
+  registry: MessageRegistry,
+  isRemote: (req: IncomingMessage) => boolean = isRemoteRequest,
+): (req: IncomingMessage, res: ServerResponse, path: string) => void {
   const send = async (req: IncomingMessage, res: ServerResponse) => {
-    const r = registry.send(await readJson(req));
+    const body = await readJson(req);
+    // Comando ("/...") só pelo Habblaud deste computador: a porta remota (celular com login, HABBLAUD_REMOTE_ALLOW)
+    // manda mensagens comuns, nunca comandos. Vale com o opt-in desligado aqui também: o plugin tem o dele (o
+    // ambiente da sessão) e não sabe de onde a mensagem veio. O hub nem chega aqui (o uplink só envia; ver
+    // mod/habblaud-mensagens/NOTAS-COMANDOS.md).
+    const text = (body as { text?: unknown } | null)?.text;
+    if (isRemote(req) && typeof text === 'string' && ehComando(text)) {
+      return sendJson(res, 403, { error: tr('comandos (/...) só pelo Habblaud no próprio computador, não pelo acesso remoto') });
+    }
+    const r = registry.send(body);
     if ('message' in r) return sendJson(res, 201, r.message);
     switch (r.error) {
       case 'not-found':

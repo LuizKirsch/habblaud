@@ -1776,6 +1776,11 @@ export const ES: Readonly<Record<string, string>> = {
   "a sessão não está com o plugin habblaud-mensagens conectado (npm run mod:install)": "la sesión no tiene el plugin habblaud-mensagens conectado (npm run mod:install)",
   "a mensagem está vazia": "el mensaje está vacío",
   "a mensagem passa de 20.000 caracteres": "el mensaje supera los 20.000 caracteres",
+  "comando pelo escritório: uma linha só, sem quebras": "comando desde la oficina: una sola línea, sin saltos",
+  "comando pelo escritório: no máximo {0} caracteres": "comando desde la oficina: como máximo {0} caracteres",
+  "comando inválido: escreva /nome, como /compact": "comando no válido: escribe /nombre, como /compact",
+  "comandos (/...) só pelo Habblaud no próprio computador, não pelo acesso remoto": "comandos (/...) solo desde Habblaud en el propio equipo, no por el acceso remoto",
+  "/{0} não é permitido pelo escritório; permitidos: {1} (HABBLAUD_MENSAGENS_COMANDOS)": "/{0} no está permitido desde la oficina; permitidos: {1} (HABBLAUD_MENSAGENS_COMANDOS)",
   "Mensagens: falha no relógio ({0}).": "Mensajes: error en el reloj ({0}).",
   "esperado um objeto JSON ({})": "se esperaba un objeto JSON ({})",
 
@@ -3284,4 +3289,6 @@ export const ES: Readonly<Record<string, string>> = {
   "O hub recusou o compartilhamento ({0}).": "El hub rechazó el uso compartido ({0}).",
   "Falha ao enviar o escritório ao hub ({0}).": "No se pudo enviar la oficina al hub ({0}).",
   "O escritório é grande demais para o hub; compartilhamento pausado.": "La oficina es demasiado grande para el hub; compartición en pausa.",
+  "Time": "Equipo",
+  "Visitar o time": "Visitar al equipo",
 };

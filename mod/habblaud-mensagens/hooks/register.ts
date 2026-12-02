@@ -19,6 +19,12 @@
 //    sessão ocupada. O preço: um hook que recuse a mensagem depois desses 2 s não chega ao escritório.
 // 3. Um único POST /api/mod/inbox/ack com {session, results: [{id, ok, error?}]}. Sem mensagens, sem ack.
 //
+// Comandos ("/compact"...): o Claude Code recusa no `$.prompt.submit` um texto que começa com "/". Com
+// HABBLAUD_MENSAGENS_COMANDOS ligado na sessão (e no Habblaud, que confere as mesmas regras antes da fila), ele vai
+// por `$.command.run({ command, args })`, só numa linha, com até COMANDO_MAX caracteres e com o nome na lista de
+// permitidos (ver mod/habblaud-mensagens/NOTAS-COMANDOS.md). Desligado (o padrão), vai pelo `$.prompt.submit` como
+// sempre e a recusa do Claude Code chega ao escritório como falha.
+//
 // Por que um plugin à parte do mod `habblaud`: aquele só observa (uso do plano, aviso embaixo do prompt,
 // /habblaud) e nunca muda o que a sessão faz. Este age: digita na sessão em seu nome. Separado, dá para ficar sem
 // ele (npm run mod:install -- --sem-mensagens) e a análise estática de cada um continua curta.
@@ -46,6 +52,15 @@ export const SUBMIT_WAIT_MS = 2_000
 /** Tamanho máximo do motivo de uma falha (vem de um hook ou de uma exceção; o texto da mensagem nunca é cortado). */
 export const MAX_REASON = 500
 
+/** Comandos permitidos com HABBLAUD_MENSAGENS_COMANDOS=1 (cópia de server/messages/comandos.ts). */
+export const COMANDOS_PADRAO: readonly string[] = ['compact', 'clear', 'context', 'cost', 'model', 'help', 'status']
+/** Tamanho máximo de um comando com os argumentos. */
+export const COMANDO_MAX = 500
+const NOME_COMANDO = /^[a-z][a-z0-9_:-]{0,63}$/
+const LIGADO = /^(1|true|yes|sim|on)$/i
+const DESLIGADO = /^(0|false|no|nao|não|off)$/i
+const QUEBRA = /[\u0000-\u001f\u007f\u2028\u2029]/
+
 /** Mensagem como POST /api/mod/inbox entrega (shared/types.ts, InboxMessage). */
 export interface InboxMessage {
   id: string
@@ -70,6 +85,8 @@ interface ModEnv {
   /** Sessão do app desktop do Claude (CLAUDE_CODE_ENTRYPOINT=claude-desktop): roda como SDK e só tem superfície
    *  enquanto está na tela do app, mas é interativa e recebe prompts mesmo assim. */
   desktop: boolean
+  /** Comandos permitidos (HABBLAUD_MENSAGENS_COMANDOS); ausente = desligado. */
+  comandos?: ReadonlySet<string>
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -167,6 +184,40 @@ export function reasonText(raw: unknown, fallback: string): string {
   return line.length > MAX_REASON ? `${line.slice(0, MAX_REASON - 1)}…` : line
 }
 
+/**
+ * Lista de permitidos a partir de HABBLAUD_MENSAGENS_COMANDOS (as mesmas regras de server/messages/comandos.ts);
+ * undefined = desligado. "1"/"on" = a padrão; "compact,model" = só esses; vazio, "0" ou nome inválido = desligado.
+ */
+export function comandosPermitidos(valor: string | undefined): ReadonlySet<string> | undefined {
+  const v = valor?.trim()
+  if (!v || DESLIGADO.test(v)) return undefined
+  if (LIGADO.test(v)) return new Set(COMANDOS_PADRAO)
+  const nomes = v.split(',').map((s) => s.trim().replace(/^\//, '').toLowerCase()).filter(Boolean)
+  return nomes.length && nomes.every((n) => NOME_COMANDO.test(n)) ? new Set(nomes) : undefined
+}
+
+/** Começa com "/", como o Claude Code decide (o `$.prompt.submit` recusa esse texto). */
+export function ehComando(texto: string): boolean {
+  return texto.trimStart().startsWith('/')
+}
+
+/**
+ * O comando a rodar, ou o motivo da recusa: uma linha só (uma quebra não injeta um segundo comando), até
+ * COMANDO_MAX caracteres e o nome na lista. O texto da recusa nunca repete os argumentos.
+ */
+export function comandoDe(texto: string, permitidos: ReadonlySet<string>): { command: string; args: string } | { error: string } {
+  const t = texto.trim()
+  if (QUEBRA.test(t)) return { error: 'comando pelo escritório: uma linha só, sem quebras' }
+  if (t.length > COMANDO_MAX) return { error: `comando pelo escritório: no máximo ${COMANDO_MAX} caracteres` }
+  const m = /^\/(\S+)(?:\s+(.*))?$/s.exec(t)
+  const command = m?.[1]?.toLowerCase()
+  if (!command || !NOME_COMANDO.test(command)) return { error: 'comando inválido: escreva /nome, como /compact' }
+  if (!permitidos.has(command)) {
+    return { error: `/${command} não é permitido nesta sessão; permitidos: ${[...permitidos].map((n) => `/${n}`).join(', ')} (HABBLAUD_MENSAGENS_COMANDOS)` }
+  }
+  return { command, args: m?.[2]?.trim() ?? '' }
+}
+
 // ---------------------------------------------------------------------------------------------
 // Estado do módulo (some num hot reload) e o que fala com o Claude Code
 // ---------------------------------------------------------------------------------------------
@@ -187,6 +238,8 @@ async function readEnv($: EngineInterface): Promise<ModEnv> {
     port: portOf(await $.env.get('HABBLAUD_PORT')),
     desktop: (await $.env.get('CLAUDE_CODE_ENTRYPOINT'))?.trim() === 'claude-desktop',
   }
+  const comandos = comandosPermitidos(await $.env.get('HABBLAUD_MENSAGENS_COMANDOS'))
+  if (comandos) next.comandos = comandos
   const accountId = configDir ? accountIdOf(configDir) : undefined
   if (accountId) next.accountId = accountId
   env = next
@@ -232,8 +285,20 @@ async function submitOne($: EngineInterface, text: string): Promise<Submitted> {
   }
 }
 
+/** Um comando permitido, como se você o tivesse digitado. Nunca lança. */
+async function runOne($: EngineInterface, command: string, args: string): Promise<Submitted> {
+  try {
+    const r: unknown = await $.command.run(args ? { command, args } : { command })
+    const drop = r && typeof r === 'object' ? (r as { drop?: unknown }).drop : undefined
+    if (typeof drop === 'string') return { ok: false, error: reasonText(drop, 'um hook da sessão recusou o comando') }
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: reasonText(err, 'a sessão não aceitou o comando') }
+  }
+}
+
 /** Manda as mensagens à sessão, na ordem, e devolve o resultado de cada uma. Nunca lança. */
-async function deliver($: EngineInterface, messages: readonly InboxMessage[]): Promise<AckResult[]> {
+async function deliver($: EngineInterface, messages: readonly InboxMessage[], comandos?: ReadonlySet<string>): Promise<AckResult[]> {
   const results: AckResult[] = []
   /** Uma chamada passou do prazo: a sessão está ocupada e as seguintes entram na fila atrás dela, sem esperar. */
   let queued = false
@@ -242,7 +307,14 @@ async function deliver($: EngineInterface, messages: readonly InboxMessage[]): P
       results.push({ id: m.id, ok: false, error: 'mensagem vazia' })
       continue
     }
-    const submitted = submitOne($, m.text)
+    // Comando só com o opt-in ligado; recusado, falha antes de tocar na sessão (mesmo com ela ocupada). Desligado,
+    // vai pelo `$.prompt.submit` de sempre, que o recusa.
+    const c = comandos && ehComando(m.text) ? comandoDe(m.text, comandos) : undefined
+    if (c && 'error' in c) {
+      results.push({ id: m.id, ok: false, error: c.error })
+      continue
+    }
+    const submitted = c ? runOne($, c.command, c.args) : submitOne($, m.text)
     if (queued) {
       void submitted
       results.push({ id: m.id, ok: true })
@@ -284,7 +356,7 @@ async function round($: EngineInterface): Promise<void> {
     }
     schedule($, POLL_MS)
     if (!messages.length) return
-    const results = await deliver($, messages)
+    const results = await deliver($, messages, e.comandos)
     // Falhou a confirmação: o servidor dá as mensagens como falhas em 30 s ("a sessão não confirmou a entrega").
     await postJson($, e.port, '/api/mod/inbox/ack', ackBody(session, results))
   } catch {

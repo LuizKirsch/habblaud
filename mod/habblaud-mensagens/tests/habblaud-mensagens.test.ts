@@ -4,7 +4,7 @@
 // servidor) e o prompt.submit de baixo (a sessão: aceita, um hook recusa, a chamada lança ou fica presa).
 import type { HttpResponse, On } from 'claude-code'
 import { describe, expect, mock, test } from 'claude-code/testing'
-import { accountIdOf, ackBody, configDirOf, inboxBody, MAX_REASON, normalizePath, parseInbox, portOf, reasonText, type InboxMessage } from '../hooks/register'
+import { accountIdOf, ackBody, COMANDO_MAX, comandoDe, COMANDOS_PADRAO, comandosPermitidos, configDirOf, inboxBody, MAX_REASON, normalizePath, parseInbox, portOf, reasonText, type InboxMessage } from '../hooks/register'
 
 const NOW = Date.parse('2026-10-09T12:00:00Z')
 const PORT = '4850'
@@ -50,6 +50,7 @@ function world(on: On, w: World = {}) {
   mock.env(on, w.env ?? { HOME: '/home/fulano', CLAUDE_CONFIG_DIR: '~/.claude-conta2', HABBLAUD_PORT: PORT })
   const sent: Sent[] = []
   const submits: Array<{ text: string; origin: unknown }> = []
+  const commands: Array<{ command: string; args?: string }> = []
   on('session.start', ($, e) => ({ cwd: e.cwd }))
   on('session.id', () => ({ value: 'sess-1' }))
   on('session.surfaces', () => ({ value: w.surfaces ?? ['terminal'] }))
@@ -81,10 +82,16 @@ function world(on: On, w: World = {}) {
     if (fate === 'hang') await clock.sleep(60_000)
     return { text: e.text }
   })
+  // O $.command.run de baixo: o comando entrou na fila da sessão.
+  on('command.run', async ($, e) => {
+    commands.push(e.args ? { command: e.command, args: e.args } : { command: e.command })
+    return { text: '' }
+  })
   return {
     clock,
     sent,
     submits,
+    commands,
     inboxes: () => sent.filter((s) => s.url === INBOX_URL),
     acks: () => sent.filter((s) => s.url === ACK_URL),
     texts: () => submits.map((s) => s.text),
@@ -261,7 +268,63 @@ describe('rodadas', () => {
   })
 })
 
+describe('comandos (HABBLAUD_MENSAGENS_COMANDOS)', () => {
+  const ENV = { HOME: '/home/fulano', HABBLAUD_PORT: PORT }
+  const msgs = (...texts: string[]) => batches(texts.map((text, i) => ({ id: `m${i + 1}`, text })))
+
+  test('desligado (padrão): "/..." vai pelo prompt.submit de sempre, o Claude Code o recusa, e nada vai pelo command.run', async ($, on) => {
+    const w = world(on, { env: ENV, inbox: msgs('/compact') })
+    await $.session.start(START)
+    await w.clock.advance(2_000)
+    expect(w.commands).toEqual([])
+    // A checagem do host (a mesma do Claude Code) recusa antes de chegar à sessão: a recusa de hoje, intacta.
+    expect(w.submits).toEqual([])
+    expect(w.acks()[0]?.body).toEqual({ session: 'sess-1', results: [{ id: 'm1', ok: false, error: expect.stringMatching(/command\.run/) }] })
+  })
+
+  test('ligado: permitido vai pelo command.run (sem a barra, com os argumentos); texto comum segue no prompt.submit', async ($, on) => {
+    const w = world(on, { env: { ...ENV, HABBLAUD_MENSAGENS_COMANDOS: '1' }, inbox: msgs('  /compact foca no PR ', '/clear', 'roda os testes') })
+    await $.session.start(START)
+    await w.clock.advance(2_000)
+    expect(w.commands).toEqual([{ command: 'compact', args: 'foca no PR' }, { command: 'clear' }])
+    expect(w.texts()).toEqual(['roda os testes'])
+    expect(w.acks()[0]?.body).toEqual({ session: 'sess-1', results: [{ id: 'm1', ok: true }, { id: 'm2', ok: true }, { id: 'm3', ok: true }] })
+  })
+
+  test('ligado: não permitido, quebra de linha e comprimento falham sem tocar na sessão', async ($, on) => {
+    const w = world(on, {
+      env: { ...ENV, HABBLAUD_MENSAGENS_COMANDOS: 'compact' },
+      inbox: msgs('/clear', '/compact\n/install-github-app', `/compact ${'x'.repeat(COMANDO_MAX)}`),
+    })
+    await $.session.start(START)
+    await w.clock.advance(2_000)
+    expect(w.commands).toEqual([])
+    expect(w.submits).toEqual([])
+    const results = (w.acks()[0]?.body as { results: Array<{ ok: boolean; error?: string }> }).results
+    expect(results.map((r) => r.ok)).toEqual([false, false, false])
+    expect(results[0]?.error).toMatch(/\/clear não é permitido.*\/compact/)
+    expect(results[1]?.error).toMatch(/uma linha/)
+    expect(results[2]?.error).toMatch(/500/)
+  })
+})
+
 describe('funções puras', () => {
+  test('comandos: leitura da variável e regras (mesmas de server/messages/comandos.ts)', () => {
+    expect(comandosPermitidos(undefined)).toBeUndefined()
+    expect(comandosPermitidos('0')).toBeUndefined()
+    expect(comandosPermitidos('off')).toBeUndefined()
+    expect(comandosPermitidos('compact,rm -rf')).toBeUndefined()
+    expect(comandosPermitidos('on')).toEqual(new Set(COMANDOS_PADRAO))
+    expect(comandosPermitidos(' /Compact , model')).toEqual(new Set(['compact', 'model']))
+    const p = new Set(COMANDOS_PADRAO)
+    expect(comandoDe('/MODEL sonnet', p)).toEqual({ command: 'model', args: 'sonnet' })
+    expect(comandoDe('/compact\n', p)).toEqual({ command: 'compact', args: '' })
+    expect(comandoDe('/compact\r/bash', p)).toEqual({ error: expect.stringMatching(/uma linha/) })
+    expect(comandoDe('/', p)).toEqual({ error: expect.stringMatching(/\/nome/) })
+    expect(comandoDe('/bash ls', p)).toEqual({ error: expect.stringMatching(/não é permitido/) })
+  })
+
+
   test('inbox: formato estranho = fora do ar; item sem id fica de fora; sem texto vira texto vazio', () => {
     expect(parseInbox('<html>')).toBeUndefined()
     expect(parseInbox('[]')).toBeUndefined()

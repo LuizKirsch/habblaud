@@ -118,6 +118,15 @@ describe('hello', () => {
     expect(gw.loja.total()).toBe(0);
   });
 
+  it('token errado responde token antes de versão e nome (não revela o contrato)', async () => {
+    for (const campos of [{ v: 99 }, { nome: '<b>' }, { nivel: 'tudo' }]) {
+      const c = await conectar();
+      c.enviar(hello({ ...campos, token: 'outro-token-qualquer' }));
+      expect(await c.proxima()).toEqual({ t: 'erro', codigo: 'token' });
+      await c.fechou;
+    }
+  });
+
   it('snapshot antes do hello: erro formato e fecha, sem guardar nada', async () => {
     const c = await conectar();
     c.enviar({ t: 'snapshot', rev: 1, snapshot: snap });
@@ -307,6 +316,16 @@ describe('conexões mudas e Origin', () => {
     await entrar('Ana');
   });
 
+  it('maxMudasPorIp 0 desliga o teto por IP e o total continua valendo', async () => {
+    await afterEachReiniciar({ maxMudasPorIp: 0, maxMudasTotal: 3 });
+    await conectar();
+    await conectar();
+    await conectar();
+    const extra = new WebSocket(`ws://127.0.0.1:${porta}/coletar`);
+    abertos.push(extra);
+    expect(await recusada(extra)).toBe(true);
+  });
+
   it('upgrade com Origin (navegador) é recusado; sem Origin passa', async () => {
     const ws = new WebSocket(`ws://127.0.0.1:${porta}/coletar`, { headers: { Origin: 'http://evil.example' } });
     abertos.push(ws);
@@ -323,3 +342,54 @@ async function afterEachReiniciar(extra: Parameters<typeof iniciar>[0]) {
   await new Promise((r) => servidor.close(r));
   await iniciar(extra);
 }
+
+describe('tokens pessoais (HUB_TOKENS)', () => {
+  const TOKEN_ANA = 'token-pessoal-da-ana-1234';
+  const TOKEN_BIA = 'token-pessoal-da-bia-5678';
+  const modoPessoal = () => iniciar({ tokensPorNome: new Map([['Ana', TOKEN_ANA], ['Bia', TOKEN_BIA]]) });
+
+  async function tentar(o: object): Promise<{ msg: MensagemHub; codigo?: number }> {
+    const c = await conectar();
+    c.enviar(hello(o));
+    const msg = await c.proxima();
+    if (msg.t === 'welcome') return { msg };
+    return { msg, codigo: await c.fechou };
+  }
+
+  beforeEach(async () => {
+    // Troca o hub do beforeEach geral (modo antigo) por um no modo pessoal.
+    gw.fechar();
+    await new Promise((r) => servidor.close(r));
+    await modoPessoal();
+  });
+
+  it('token pessoal certo conecta e publica', async () => {
+    expect((await tentar({ nome: 'Ana', token: TOKEN_ANA })).msg.t).toBe('welcome');
+    expect(gw.loja.existe('Ana')).toBe(true);
+  });
+
+  it('token de outra pessoa com o nome errado é recusado e não substitui a dona do nome', async () => {
+    const ana = await conectar();
+    ana.enviar(hello({ nome: 'Ana', token: TOKEN_ANA }));
+    expect((await ana.proxima()).t).toBe('welcome');
+    expect(await tentar({ nome: 'Ana', token: TOKEN_BIA })).toEqual({ msg: { t: 'erro', codigo: 'token' }, codigo: 1008 });
+    ana.enviar({ t: 'ping' });
+    expect(await ana.proxima()).toEqual({ t: 'pong' });
+  });
+
+  it('token de visita não publica no modo pessoal', async () => {
+    expect(await tentar({ nome: 'Ana', token: TOKEN })).toEqual({ msg: { t: 'erro', codigo: 'token' }, codigo: 1008 });
+  });
+
+  it('versão errada com token errado: token (no modo pessoal também)', async () => {
+    expect(await tentar({ nome: 'Ana', token: TOKEN, v: 99 })).toEqual({ msg: { t: 'erro', codigo: 'token' }, codigo: 1008 });
+  });
+
+  it('nome fora do mapa: mesma recusa de token errado (sem revelar que o nome não existe)', async () => {
+    const fora = await tentar({ nome: 'Carla', token: TOKEN_ANA });
+    const errado = await tentar({ nome: 'Ana', token: 'token-errado-qualquer-xx' });
+    expect(fora).toEqual(errado);
+    expect(fora).toEqual({ msg: { t: 'erro', codigo: 'token' }, codigo: 1008 });
+    expect(gw.loja.total()).toBe(0);
+  });
+});

@@ -396,6 +396,8 @@ export interface AccessInfo {
    * com Host local. Ausente em servidores antigos.
    */
   world?: boolean;
+  /** Endereço (http/https, sem credenciais) do hub do time; só existe com o compartilhamento configurado. */
+  hubUrl?: string;
 }
 
 export interface FeedItem {

@@ -12,3 +12,4 @@ scripts/assets/.cache/
 !.claude/skills/
 .claude/skills/*
 !.claude/skills/instalacao-client/
+!.claude/skills/atualizar-client/

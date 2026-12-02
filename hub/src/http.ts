@@ -1,8 +1,9 @@
 // HTTP do hub: lista de pessoas, visita somente leitura (cliente do Habblaud + SSE), página de download e estáticos.
 // Só GET/HEAD: o hub nunca age sobre o Habblaud de ninguém, então qualquer outro método é recusado logo na entrada.
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { createReadStream, readFileSync, statSync, type Stats } from 'node:fs';
+import { createReadStream, readFileSync, realpathSync, statSync, type Stats } from 'node:fs';
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';
+import type { Socket } from 'node:net';
 import { extname, join, resolve, sep } from 'node:path';
 import type { OfficeSnapshot } from '../../shared/types';
 import { criarGateway } from './gateway';
@@ -15,12 +16,32 @@ export interface OpcoesHttp {
   pingMs?: number;
   /** Repassado ao gateway (prazo de saída da pessoa da lista). */
   prazoSaidaMs?: number;
+  /** Repassado ao gateway sem interpretação (token por pessoa; contrato com o dono do gateway). */
+  tokensPorNome?: ReadonlyMap<string, string>;
+  /** Teto de conexões SSE simultâneas no hub todo (padrão 64); excedente recebe 503. */
+  maxSse?: number;
+  /**
+   * Teto de conexões SSE simultâneas por IP (padrão 32; 0 = sem teto por IP). Atrás de portproxy/NAT todo o time chega
+   * com o mesmo IP, então este teto vale para o time inteiro: o que segura abuso é o teto total.
+   */
+  maxSsePorIp?: number;
+  /** Repassado ao gateway: conexões sem hello por IP (0 = sem teto por IP). */
+  maxMudasPorIp?: number;
+  /**
+   * Teto de sockets abertos no servidor, SSE e WebSocket juntos (padrão 1024). É só a última barreira: a defesa contra
+   * sockets mudos é o prazo do primeiro byte, porque um teto baixo sozinho deixa poucos sockets ociosos tirarem o hub do ar.
+   */
+  maxConexoes?: number;
+  /** Prazo para o socket novo mandar a requisição (padrão 5 s); injetável para teste. */
+  prazoPrimeiroByteMs?: number;
 }
 
 const VERSAO_HUB = '0.1.0';
 const COOKIE_TOKEN = 'hub_token';
 const COOKIE_VISITA = 'hub_visita';
 const MAX_BUFFERED = 8 * 1024 * 1024;
+const PORTA_PADRAO = 4747;
+const CHAVE_PORTA = 'hub_porta_meu_ambiente';
 
 // O cliente do Habblaud é um bundle ES module do próprio host, sem script inline, worker nem eval: `script-src 'self'`
 // basta. `style-src 'unsafe-inline'` é necessário (o index.html e a faixa têm <style>/style inline).
@@ -135,17 +156,56 @@ async function atualizar() {
   } catch { /* próxima volta tenta de novo */ }
 }
 setInterval(atualizar, 3000);
+
+// "Meu ambiente": o navegador roda na mesma máquina do Habblaud do visitante, então 127.0.0.1:<porta> é o dele.
+// A porta só vira link depois de validada como inteiro 1-65535 (nunca texto cru no href).
+const campo = document.getElementById('porta');
+const meu = document.getElementById('meu-ambiente');
+const portaValida = (v) => /^\\d{1,5}$/.test(String(v)) && Number(v) >= 1 && Number(v) <= 65535 ? Number(v) : null;
+function lerPorta() { try { return portaValida(localStorage.getItem('${CHAVE_PORTA}')) ?? ${PORTA_PADRAO}; } catch { return ${PORTA_PADRAO}; } }
+function aplicarPorta() { meu.href = 'http://127.0.0.1:' + lerPorta() + '/'; }
+if (campo && meu) {
+  campo.value = String(lerPorta());
+  aplicarPorta();
+  campo.addEventListener('input', () => {
+    const p = portaValida(campo.value.trim());
+    campo.setCustomValidity(p ? '' : 'Porta de 1 a 65535');
+    if (!p) return;
+    try { localStorage.setItem('${CHAVE_PORTA}', String(p)); } catch { /* sem armazenamento: vale só nesta página */ }
+    meu.href = 'http://127.0.0.1:' + p + '/';
+  });
+}
+`;
+
+// Script da faixa de visita (/faixa.js): só ajusta o href do link "Meu ambiente" com a porta guardada na lista.
+const FAIXA_JS = `
+(() => {
+const a = document.getElementById('hub-meu');
+if (a) {
+  let p = ${PORTA_PADRAO};
+  try { const v = localStorage.getItem('${CHAVE_PORTA}'); if (/^\\d{1,5}$/.test(v || '') && Number(v) >= 1 && Number(v) <= 65535) p = Number(v); } catch { /* usa a padrão */ }
+  a.href = 'http://127.0.0.1:' + p + '/';
+}
+})();
 `;
 
 type Gateway = ReturnType<typeof criarGateway>;
 
 export function criarServidorHub(opcoes: OpcoesHttp): { servidor: http.Server; gateway: Gateway; fechar(): void } {
-  const gateway = criarGateway({ token: opcoes.token, prazoSaidaMs: opcoes.prazoSaidaMs });
+  const gateway = criarGateway({
+    token: opcoes.token,
+    prazoSaidaMs: opcoes.prazoSaidaMs,
+    tokensPorNome: opcoes.tokensPorNome,
+    maxMudasPorIp: opcoes.maxMudasPorIp,
+  });
   const loja = gateway.loja;
   const clienteDir = resolve(opcoes.clienteDir);
   const pingMs = opcoes.pingMs ?? 15_000;
   const inicioHub = Date.now();
   const conexoesSse = new Set<ServerResponse>();
+  const maxSse = opcoes.maxSse ?? 64;
+  const maxSsePorIp = opcoes.maxSsePorIp ?? 32;
+  const ssePorIp = new Map<string, number>();
 
   // ----- snapshot entregue ao navegador -----
   function snapshotVazio(rev: number): OfficeSnapshot {
@@ -172,7 +232,12 @@ export function criarServidorHub(opcoes: OpcoesHttp): { servidor: http.Server; g
   // ----- autenticação -----
   const tokenValido = (t: unknown) => typeof t === 'string' && t.length > 0 && igualTempoConstante(t, opcoes.token);
   const autenticado = (req: IncomingMessage) => tokenValido(lerCookies(req)[COOKIE_TOKEN]);
-  const visitado = (req: IncomingMessage) => lerCookies(req)[COOKIE_VISITA];
+  const visitadoCookie = (req: IncomingMessage) => lerCookies(req)[COOKIE_VISITA];
+  /** Pessoa pedida: `?p=` explícito vence o cookie, que é global e some entre abas (cada aba pode fixar a sua). */
+  const visitado = (req: IncomingMessage) => {
+    const p = new URL(req.url ?? '/', 'http://hub.local').searchParams.get('p');
+    return p !== null && p.length <= 100 ? p : visitadoCookie(req);
+  };
   const cookieToken = () => `${COOKIE_TOKEN}=${encodeURIComponent(opcoes.token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000`;
 
   // ----- estáticos -----
@@ -208,7 +273,14 @@ export function criarServidorHub(opcoes: OpcoesHttp): { servidor: http.Server; g
     const arquivo = resolve(clienteDir, `.${rel}`);
     if (arquivo === clienteDir || !arquivo.startsWith(clienteDir + sep)) return undefined;
     const st = stat(arquivo);
-    return st ? { arquivo, st } : undefined;
+    if (!st) return undefined;
+    // statSync segue links simbólicos: o destino real também precisa estar dentro da pasta (também real) do cliente.
+    try {
+      if (!realpathSync(arquivo).startsWith(realpathSync(clienteDir) + sep)) return undefined;
+    } catch {
+      return undefined;
+    }
+    return { arquivo, st };
   }
 
   function paginaCliente(req: IncomingMessage, res: ServerResponse, nome: string): void {
@@ -224,7 +296,7 @@ export function criarServidorHub(opcoes: OpcoesHttp): { servidor: http.Server; g
     const faixa =
       `<style>#hub-faixa{position:fixed;top:0;left:0;right:0;height:24px;line-height:24px;z-index:2147483647;` +
       `background:#1d2a4a;color:#e6e9f2;font:12px system-ui,sans-serif;text-align:center;opacity:.95}#hub-faixa a{color:#8ab4ff}</style>` +
-      `<div id="hub-faixa">HUB · visita a ${escaparHtml(nome)} · somente leitura · <a href="/">voltar à lista</a></div>`;
+      `<div id="hub-faixa">HUB · visita a ${escaparHtml(nome)} · somente leitura · <a href="/">voltar à lista</a> · <a id="hub-meu" href="http://127.0.0.1:${PORTA_PADRAO}/">Meu ambiente</a></div><script src="/faixa.js" defer></script>`;
     const corpo = /<body[^>]*>/i.test(bruto) ? bruto.replace(/<body[^>]*>/i, (m) => m + faixa) : faixa + bruto;
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
@@ -237,6 +309,10 @@ export function criarServidorHub(opcoes: OpcoesHttp): { servidor: http.Server; g
 
   // ----- SSE -----
   function abrirStream(req: IncomingMessage, res: ServerResponse): void {
+    const ip = req.socket.remoteAddress ?? '?';
+    if (conexoesSse.size >= maxSse || (maxSsePorIp > 0 && (ssePorIp.get(ip) ?? 0) >= maxSsePorIp)) {
+      return json(res, 503, { error: 'limite de conexões atingido' }, { 'Retry-After': '5' });
+    }
     const nome = visitado(req);
     // Contador por conexão: o cliente descarta `rev` menor com o mesmo `startedAt`; o `rev` da pessoa pode voltar
     // atrás (reinício dela) ou não existir (snapshot vazio), então este é quem garante a monotonia.
@@ -266,7 +342,11 @@ export function criarServidorHub(opcoes: OpcoesHttp): { servidor: http.Server; g
     ];
     const ping = setInterval(() => escrever(': ping\n\n'), pingMs);
     conexoesSse.add(res);
+    ssePorIp.set(ip, (ssePorIp.get(ip) ?? 0) + 1);
     res.on('close', () => {
+      const n = (ssePorIp.get(ip) ?? 1) - 1;
+      if (n > 0) ssePorIp.set(ip, n);
+      else ssePorIp.delete(ip);
       clearInterval(ping);
       cancelar.forEach((c) => c());
       conexoesSse.delete(res);
@@ -304,15 +384,22 @@ export function criarServidorHub(opcoes: OpcoesHttp): { servidor: http.Server; g
     // O Host vem do pedido: só aceita forma de host:porta, senão cairia texto arbitrário no bloco copiável.
     const host = /^[\w.\-[\]:]{1,100}$/.test(hostBruto) ? hostBruto : 'IP-DO-HUB:4800';
     const url = `ws://${host}`;
+    // No modo por pessoa o token de visita não publica: cada um usa o pessoal que recebeu do dono. Nunca imprimir
+    // tokens pessoais aqui (a página é vista por qualquer visitante).
+    const porPessoa = opcoes.tokensPorNome !== undefined;
+    const tokenComando = porPessoa ? '<seu-token-pessoal>' : opcoes.token;
+    const avisoToken = porPessoa
+      ? 'Troque <code>&lt;seu-token-pessoal&gt;</code> pelo seu <b>token pessoal</b>, que o dono do hub enviou só para você, e use em <code>HABBLAUD_HUB_NOME</code> o nome ligado a ele. O token do link do navegador só serve para visitar, não publica. Não compartilhe o seu token pessoal com ninguém, nem no chat do time.'
+      : 'O token acima é o segredo do time; não o publique.';
     const linux = [
       `export HABBLAUD_HUB_URL=${aspasBash(url)}`,
-      `export HABBLAUD_HUB_TOKEN=${aspasBash(opcoes.token)}`,
+      `export HABBLAUD_HUB_TOKEN=${aspasBash(tokenComando)}`,
       `export HABBLAUD_HUB_NOME='seu-nome'`,
       `export HABBLAUD_HUB_NIVEL='aberto'`,
     ].join('\n');
     const ps = [
       `$env:HABBLAUD_HUB_URL = ${aspasPowerShell(url)}`,
-      `$env:HABBLAUD_HUB_TOKEN = ${aspasPowerShell(opcoes.token)}`,
+      `$env:HABBLAUD_HUB_TOKEN = ${aspasPowerShell(tokenComando)}`,
       `$env:HABBLAUD_HUB_NOME = 'seu-nome'`,
       `$env:HABBLAUD_HUB_NIVEL = 'aberto'`,
     ].join('\n');
@@ -325,7 +412,7 @@ export function criarServidorHub(opcoes: OpcoesHttp): { servidor: http.Server; g
 <p>Defina as variáveis abaixo <b>antes de iniciar o Habblaud</b> (troque <code>seu-nome</code> por um nome de 3 a 20 letras, números, espaço, _ ou -).</p>
 <h2>Linux / WSL</h2><pre>${escaparHtml(linux)}</pre>
 <h2>PowerShell</h2><pre>${escaparHtml(ps)}</pre>
-<p><b>Atenção:</b> a conexão é <b>sem TLS</b> (<code>ws://</code>): use só na rede local. O token acima é o segredo do time; não o publique.</p>
+<p><b>Atenção:</b> a conexão é <b>sem TLS</b> (<code>ws://</code>): use só na rede local. ${avisoToken}</p>
 <p>O seu Habblaud pessoal continua em <code>localhost:4747</code>; o hub só recebe uma cópia filtrada do que o nível escolhido permite.</p>
 <p><a href="/">Voltar à lista</a></p>`,
       ),
@@ -369,6 +456,10 @@ export function criarServidorHub(opcoes: OpcoesHttp): { servidor: http.Server; g
       res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store', ...SEGURANCA });
       return void res.end(LISTA_JS);
     }
+    if (caminho === '/faixa.js') {
+      res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store', ...SEGURANCA });
+      return void res.end(FAIXA_JS);
+    }
     if (caminho === '/baixar') return paginaBaixar(req, res);
     if (caminho === '/') {
       const itens = loja
@@ -383,7 +474,7 @@ export function criarServidorHub(opcoes: OpcoesHttp): { servidor: http.Server; g
         200,
         PAGINA_BASE(
           'Habblaud Hub',
-          `<h1>Habblaud Hub</h1><p class="mut">Somente leitura. <a href="/baixar">Como conectar o seu Habblaud</a></p><ul id="pessoas">${itens || '<li class="mut">Ninguém online por enquanto.</li>'}</ul><script src="/lista.js" defer></script>`,
+          `<h1>Habblaud Hub</h1><p class="mut">Somente leitura. <a href="/baixar">Como conectar o seu Habblaud</a></p><p><a id="meu-ambiente" href="http://127.0.0.1:${PORTA_PADRAO}/">Meu ambiente</a> <label class="mut">porta <input id="porta" type="number" min="1" max="65535" value="${PORTA_PADRAO}" style="width:5em"></label></p><ul id="pessoas">${itens || '<li class="mut">Ninguém online por enquanto.</li>'}</ul><script src="/lista.js" defer></script>`,
         ),
         req,
       );
@@ -433,6 +524,25 @@ export function criarServidorHub(opcoes: OpcoesHttp): { servidor: http.Server; g
       else res.destroy();
     }
   });
+  // Slowloris: cabeçalhos lentos e sockets em excesso são cortados cedo (o SSE e o WebSocket já estão em resposta/upgrade,
+  // então `requestTimeout` não os afeta).
+  servidor.headersTimeout = 10_000;
+  servidor.requestTimeout = 30_000;
+  servidor.maxConnections = opcoes.maxConexoes ?? 1024;
+  // `headersTimeout` só conta depois do primeiro byte: um socket que conecta e fica mudo viveria para sempre. Prazo de
+  // ociosidade desde a conexão até a requisição chegar (cabeçalhos completos ou upgrade); daí em diante quem cuida é o
+  // keepAliveTimeout do Node, o ping do SSE e o prazo de hello do gateway.
+  const prazoPrimeiroByteMs = opcoes.prazoPrimeiroByteMs ?? 5000;
+  function derrubarMudo(this: Socket): void {
+    this.destroy();
+  }
+  const desarmar = (req: IncomingMessage) => {
+    req.socket.setTimeout(0);
+    req.socket.removeListener('timeout', derrubarMudo);
+  };
+  servidor.on('connection', (s: Socket) => s.setTimeout(prazoPrimeiroByteMs, derrubarMudo));
+  servidor.on('request', desarmar);
+  servidor.on('upgrade', desarmar);
   gateway.anexar(servidor);
 
   return {

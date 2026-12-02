@@ -23,6 +23,7 @@ import { describeMessage, MESSAGE_MAX } from '../../shared/messages';
 import type { Activity, AgentInfo, InboxMessage, OutboxMessage } from '../../shared/types';
 import { errMsg, log } from '../log';
 import type { CodexQueueResult, CodexQueueRunner } from './codex';
+import { comandosPermitidos, ehComando, parseComando, recusaComando } from './comandos';
 import { tr } from '../../shared/i18n';
 
 /** Sessão que perguntou pela caixa de entrada há até este tempo: recebe mensagens (canMessage). */
@@ -156,14 +157,26 @@ function unavailableReason(a: AgentInfo, reachable: boolean): string | undefined
   return undefined;
 }
 
-/** Corpo de POST /api/messages: `{agentId, text}`. O texto não é alterado (nem aparado). */
-export function parseSend(raw: unknown): { agentId: string; text: string } {
+/**
+ * Corpo de POST /api/messages: `{agentId, text}`. O texto não é alterado (nem aparado). Um comando ("/...") com
+ * HABBLAUD_MENSAGENS_COMANDOS ligado passa pelas regras de messages/comandos.ts; desligado, segue como antes.
+ */
+export function parseSend(raw: unknown, permitidos = comandosPermitidos(process.env.HABBLAUD_MENSAGENS_COMANDOS)): { agentId: string; text: string } {
   const r = rec(raw);
   const agentId = shortStr(r?.agentId, ID_MAX);
   if (!r || !agentId || typeof r.text !== 'string') throw new InvalidRequest('esperado {agentId, text}');
   if (!r.text.trim()) throw new InvalidRequest(tr('a mensagem está vazia'));
   if (r.text.length > MAX_TEXT) throw new InvalidRequest(tr('a mensagem passa de 20.000 caracteres'));
+  const recusa = permitidos && ehComando(r.text) ? recusaComando(r.text, permitidos) : undefined;
+  if (recusa) throw new InvalidRequest(recusa);
   return { agentId, text: r.text };
+}
+
+/** O que a atividade do feed mostra: de um comando, só o nome (os argumentos ficam só na sessão). */
+function activityText(text: string): string {
+  if (!ehComando(text)) return text;
+  const c = parseComando(text);
+  return c ? `/${c.nome}` : '/';
 }
 
 /** Resultados de uma confirmação ({results: [{id, ok, error?}]}): os válidos, até ACK_MAX. */
@@ -270,7 +283,7 @@ export class MessageRegistry {
 
     const now = this.now();
     const id = `m-${now.toString(36)}-${++this.seq}-${randomBytes(9).toString('base64url')}`;
-    const entry: Entry = { msg: { id, agentId, status: 'queued', createdAt: now, updatedAt: now }, text, activity: describeMessage(text), target: agent.sessionId };
+    const entry: Entry = { msg: { id, agentId, status: 'queued', createdAt: now, updatedAt: now }, text, activity: describeMessage(activityText(text)), target: agent.sessionId };
     if (demo) entry.demo = true;
     else if (real?.provider === 'codex') entry.codex = true;
     this.messages.set(id, entry);

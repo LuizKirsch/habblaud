@@ -13,6 +13,12 @@ services:
     environment:
       # Obrigatório: sem token o hub recusa subir. O valor fica só no arquivo de variáveis local, nunca aqui.
       HUB_TOKEN: ${HUB_TOKEN:?defina o token em hub/.env}
+      # Opcional: token por pessoa para publicar (nome=token,nome2=token2). Vazio mantém o modo de token único.
+      HUB_TOKENS: ${HUB_TOKENS:-}
+      # Opcionais: tetos por IP (vazio = padrão do hub, 32 e 16; 0 = sem teto por IP). Atrás do portproxy do WSL todos
+      # chegam com o mesmo IP; ver hub/.env.example.
+      HUB_MAX_SSE_POR_IP: ${HUB_MAX_SSE_POR_IP:-}
+      HUB_MAX_MUDAS_POR_IP: ${HUB_MAX_MUDAS_POR_IP:-}
     # Endurecimento: o hub não grava nada em disco, então o sistema de arquivos é só leitura e sem capabilities.
     read_only: true
     cap_drop:

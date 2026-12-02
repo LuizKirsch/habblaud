@@ -94,6 +94,8 @@ export class SettingsPopover implements UiComponent {
   private demoGroup: HTMLElement;
   /** Só na página do celular (porta remota com login): sair deste aparelho. */
   private remoteGroup: HTMLElement;
+  private hubGroup: HTMLElement;
+  private hubLink: HTMLAnchorElement;
   private logoutBtn: HTMLButtonElement;
   private about: AboutGroup;
   private demoBusy = false;
@@ -188,6 +190,10 @@ export class SettingsPopover implements UiComponent {
       ),
     );
 
+    // O endereço vem do servidor só com o compartilhamento configurado; sem ele o grupo fica escondido.
+    this.hubLink = h('a', { class: 'ui-btn', text: tr('Visitar o time'), attrs: { target: '_blank', rel: 'noopener noreferrer' } }) as HTMLAnchorElement;
+    this.hubGroup = h('div', { class: 'ui-set-group', hidden: true }, h('h3', { text: tr('Time') }), this.hubLink);
+
     this.theme.row.append(world.themeNote);
     this.about = new AboutGroup(ctx);
 
@@ -216,6 +222,7 @@ export class SettingsPopover implements UiComponent {
       h('div', { class: 'ui-set-group' }, h('h3', { text: tr('Idioma') }), this.language.row),
       this.demoGroup,
       this.remoteGroup,
+      this.hubGroup,
       this.about.el,
     );
     this.el.addEventListener('toggle', () => {
@@ -289,6 +296,9 @@ export class SettingsPopover implements UiComponent {
     this.soundGroup.render();
     setHidden(this.demoGroup, this.ctx.store.mock || access().remote);
     setHidden(this.remoteGroup, !access().remote);
+    const hubUrl = access().hubUrl;
+    if (hubUrl) this.hubLink.href = hubUrl;
+    setHidden(this.hubGroup, !hubUrl);
     this.about.render();
 
     const notif = this.switches.get('browserNotifications')!;

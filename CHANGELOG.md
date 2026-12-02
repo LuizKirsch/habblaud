@@ -16,6 +16,11 @@ do meio (0.**3**.0).
   hub na rede local e os colegas o veem pelo navegador, só para leitura. Sem a variável, nada muda. O nível padrão é
   `discreto` (contagens e salas sem nome de projeto, sem atividade); `status` mostra o nome do projeto e o estado dos
   agentes, e `aberto` ainda mostra a atividade atual, com máscara de segredos. O passo a passo está em `hub/LEIA-ME-TIME.md`.
+- **Hub: token por pessoa, visita fácil e início automático (em teste):** o dono do hub pode definir `HUB_TOKENS` para cada
+  pessoa publicar só com o token dela (sem isso, um token único como antes). O hub ganhou o botão "Meu ambiente" e o
+  Habblaud, o link "Visitar o time" em Configurações (só com `HABBLAUD_HUB_URL`). Há scripts e guia de início automático em
+  `hub/INICIO-AUTOMATICO.md`. Mensagens com `/` (comandos do Claude Code) pelo escritório existem com opt-in desligado
+  (`HABBLAUD_MENSAGENS_COMANDOS`); detalhes em `mod/habblaud-mensagens/NOTAS-COMANDOS.md`.
 
 ## [1.0.3] - 2026-10-16
 
