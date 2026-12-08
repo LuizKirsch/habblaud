@@ -61,7 +61,7 @@ export interface ServerConfig {
 }
 
 export interface WorldConfig {
-  /** HABBLAUD_WORLD diferente de 0 (false, off, no): as rotas /api/world/* existem e a interface mostra a seção. */
+  /** HABBLAUD_WORLD=1 (true, on, yes; no fork vem desligado): as rotas /api/world/* existem e a interface mostra a seção. */
   enabled: boolean;
   /**
    * Base HTTP(S) do servidor do mundo, sem barra no fim (de HABBLAUD_WORLD_URL ou, sem ela, DEFAULT_WORLD_URL;
@@ -189,7 +189,8 @@ const LOCAL_WORLD_HOSTS: readonly string[] = ['127.0.0.1', 'host.docker.internal
  */
 export function parseWorldConfig(env: NodeJS.ProcessEnv, argv: string[]): WorldConfig {
   const flag = env.HABBLAUD_WORLD?.trim();
-  const enabled = !flag || isTruthy(flag);
+  // Fork do time: o World vem DESLIGADO (o time usa o hub). HABBLAUD_WORLD=1 liga de novo, como no original.
+  const enabled = !!flag && isTruthy(flag);
   const dev = argv.includes('--dev') || isTruthy(env.HABBLAUD_WORLD_DEV);
   if (!enabled) return { enabled, dev };
   const raw = env.HABBLAUD_WORLD_URL?.trim();

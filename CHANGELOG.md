@@ -30,6 +30,10 @@ do meio (0.**3**.0).
 - **App instalado no computador sem a barra de título do Windows:** instalado pelo navegador (Chrome ou Edge), o
   Habblaud usa a própria barra no lugar da barra de título do sistema, com os botões da janela à direita.
 
+### Alterado
+
+- **Habblaud World desligado por padrão (fork do time):** o time usa o hub; `HABBLAUD_WORLD=1` liga de novo.
+
 ### Corrigido
 
 - **Agentes duplicados com duas "contas" na mesma pasta:** uma pasta `~/.claude-*` que é atalho (symlink) para outra
