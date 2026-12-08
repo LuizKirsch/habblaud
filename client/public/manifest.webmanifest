@@ -6,6 +6,7 @@
   "start_url": "/?app=1",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["window-controls-overlay"],
   "orientation": "any",
   "background_color": "#12151d",
   "theme_color": "#12151d",

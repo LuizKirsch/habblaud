@@ -609,6 +609,22 @@
   box-shadow: 0 8px 24px rgba(5, 7, 12, 0.22);
 }
 
+/* App instalado no computador (Window Controls Overlay): a barra do Habblaud ocupa o lugar da barra de título do
+   sistema. Os botões de janela (minimizar, maximizar, fechar) ficam por cima, à direita: a barra recua até eles. O fundo
+   arrasta a janela; o que é clicável não. */
+@media (display-mode: window-controls-overlay) {
+  .ui-topbar {
+    padding-left: calc(env(titlebar-area-x, 0px) + 8px);
+    padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 10px);
+    -webkit-app-region: drag;
+    app-region: drag;
+  }
+  .ui-topbar :is(button, a, input, select, label, [role='group'], [role='status'], [tabindex]) {
+    -webkit-app-region: no-drag;
+    app-region: no-drag;
+  }
+}
+
 .ui-topbar__left {
   display: flex;
   align-items: center;

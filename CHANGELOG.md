@@ -27,6 +27,8 @@ do meio (0.**3**.0).
 - **Notificações no celular e no app instalado:** o Habblaud registra um service worker mínimo (`sw.js`, sem cache), e o aviso
   "precisa de você" (com a aba em segundo plano e a opção "Notificações do navegador" ligada) passa a aparecer pelo sistema
   também no celular e no app instalado. O clique na notificação leva ao agente.
+- **App instalado no computador sem a barra de título do Windows:** instalado pelo navegador (Chrome ou Edge), o
+  Habblaud usa a própria barra no lugar da barra de título do sistema, com os botões da janela à direita.
 
 ## [1.0.3] - 2026-10-16
 
