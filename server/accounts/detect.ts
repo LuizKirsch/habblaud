@@ -7,7 +7,7 @@
 // (oauthAccount.{emailAddress, organizationName}) e o cache de uso (cachedUsageUtilization);
 // dos arquivos de shell, SOMENTE as linhas `alias X='... claude ...'` (e `alias X='... codex ...'`, para as
 // contas do Codex: ver sources/codex/accounts.ts). Credenciais nunca são lidas e nada disso vai para o log.
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import type { Provider } from '../../shared/types';
@@ -205,7 +205,26 @@ function scanClaudeDirs(env: NodeJS.ProcessEnv, home: string): { dirs: string[];
     const db = isDefaultDir(b, home) ? 0 : 1;
     return da - db || a.localeCompare(b);
   });
-  return { dirs, codex: unique(codex.map((p) => expandHome(p, home))) };
+  return { dirs: samePlaceOnce(dirs), codex: unique(codex.map((p) => expandHome(p, home))) };
+}
+
+/**
+ * Uma pasta só uma vez, mesmo com outro nome apontando para ela (ex.: `~/.claude-empresa` -> `.claude`): senão cada
+ * sessão aparece duas vezes, uma por "conta". Fica o primeiro nome da lista (a conta padrão vem antes).
+ */
+function samePlaceOnce(dirs: string[]): string[] {
+  const seen = new Set<string>();
+  return dirs.filter((d) => {
+    let real = d;
+    try {
+      real = realpathSync(d);
+    } catch {
+      // some ou ilegível: compara pelo nome mesmo
+    }
+    if (seen.has(real)) return false;
+    seen.add(real);
+    return true;
+  });
 }
 
 const ALIAS_RE = /^\s*alias\s+([A-Za-z0-9_][A-Za-z0-9_.-]*)=(?:'([^']*)'|"((?:[^"\\]|\\.)*)")\s*(?:#.*)?$/;

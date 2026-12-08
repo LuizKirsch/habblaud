@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setQuiet } from '../log';
@@ -72,6 +72,12 @@ describe('detecção de contas', () => {
     mkdirSync(extra);
     expect(discoverClaudeDirs({ CLAUDE_CONFIG_DIR: extra }, home)).toContain(extra);
     expect(discoverClaudeDirs({ HABBLAUD_CLAUDE_DIRS: ' /x/a , ~/b ' }, home)).toEqual([resolve('/x/a'), join(home, 'b')]);
+  });
+
+  it('outro nome para a mesma pasta (symlink) não vira segunda conta', () => {
+    symlinkSync('.claude', join(home, '.claude-empresa'));
+    expect(discoverClaudeDirs({}, home)).toEqual([join(home, '.claude'), join(home, '.claude-conta2')]);
+    expect(discoverClaudeDirs({ CLAUDE_CONFIG_DIR: join(home, '.claude-empresa') }, home)).toEqual([join(home, '.claude'), join(home, '.claude-conta2')]);
   });
 
   it('pasta do Codex (CODEX_HOME) não vira conta do Claude Code, por nenhum caminho', () => {

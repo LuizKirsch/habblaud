@@ -30,6 +30,11 @@ do meio (0.**3**.0).
 - **App instalado no computador sem a barra de título do Windows:** instalado pelo navegador (Chrome ou Edge), o
   Habblaud usa a própria barra no lugar da barra de título do sistema, com os botões da janela à direita.
 
+### Corrigido
+
+- **Agentes duplicados com duas "contas" na mesma pasta:** uma pasta `~/.claude-*` que é atalho (symlink) para outra
+  já descoberta não vira uma segunda conta; antes cada sessão aparecia duas vezes, uma em cada conta.
+
 ## [1.0.3] - 2026-10-16
 
 ### Corrigido
