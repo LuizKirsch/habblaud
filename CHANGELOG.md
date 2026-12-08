@@ -32,6 +32,8 @@ do meio (0.**3**.0).
 
 ### Alterado
 
+- **Hub: prédio do time em cartões e visita em modal:** cada pessoa vira um cartão com as janelas acesas (verde
+  trabalhando, amarelo esperando); o clique abre o andar dela num modal, sem trocar de tela ("tela cheia" continua lá).
 - **Habblaud World desligado por padrão (fork do time):** o time usa o hub; `HABBLAUD_WORLD=1` liga de novo.
 
 ### Corrigido

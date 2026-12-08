@@ -44,16 +44,16 @@ const PORTA_PADRAO = 4747;
 const CHAVE_PORTA = 'hub_porta_meu_ambiente';
 
 // O cliente do Habblaud é um bundle ES module do próprio host, sem script inline, worker nem eval: `script-src 'self'`
-// basta. `style-src 'unsafe-inline'` é necessário (o index.html e a faixa têm <style>/style inline).
+// basta. `frame-ancestors 'self'`: só o próprio hub embute a visita (modal da lista). `style-src 'unsafe-inline'` é necessário (o index.html e a faixa têm <style>/style inline).
 const CSP =
   "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; " +
   "media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; " +
-  "frame-ancestors 'none'; form-action 'none'";
+  "frame-ancestors 'self'; form-action 'none'";
 
 const SEGURANCA = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
-  'X-Frame-Options': 'DENY',
+  'X-Frame-Options': 'SAMEORIGIN', // o modal da lista abre a visita num iframe do próprio hub
   'Content-Security-Policy': CSP,
 };
 
@@ -134,27 +134,68 @@ const PAGINA_BASE = (titulo: string, corpo: string, extraHead = '') =>
   `<title>${escaparHtml(titulo)}</title><style>body{font:16px system-ui,sans-serif;background:#12151d;color:#e6e9f2;margin:0;padding:24px;max-width:760px}` +
   `a{color:#8ab4ff}pre{background:#0b0d13;padding:12px;border-radius:6px;overflow-x:auto;user-select:all}li{margin:6px 0}.mut{color:#8b98b3}</style>${extraHead}</head><body>${corpo}</body></html>`;
 
+// Lista em cartões (um "prédio" por pessoa, janelas acesas = agentes) e o modal da visita.
+const ESTILO_LISTA =
+  `<style>body{max-width:1200px;margin:0 auto}.topo{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;border-bottom:1px solid #263049;padding-bottom:12px}` +
+  `h1{margin:0 0 4px;font-size:24px}.meu input{width:5em;background:#0b0d13;color:#e6e9f2;border:1px solid #263049;border-radius:6px;padding:4px}` +
+  `#pessoas{list-style:none;padding:0;margin:20px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}` +
+  `.predio-btn{width:100%;text-align:left;cursor:pointer;background:linear-gradient(#1a2033,#141927);color:inherit;font:inherit;border:1px solid #263049;border-radius:12px 12px 4px 4px;padding:14px;transition:transform .12s,border-color .12s,box-shadow .12s}` +
+  `.predio-btn:hover,.predio-btn:focus-visible{transform:translateY(-3px);border-color:#8ab4ff;box-shadow:0 10px 24px rgba(0,0,0,.35);outline:none}` +
+  `.predio.ativo .predio-btn{border-top:3px solid #4ade80}.predio.espera .predio-btn{border-top:3px solid #fbbf24}` +
+  `.predio-topo{display:flex;justify-content:space-between;align-items:center;gap:8px}.predio-nome{font-weight:600;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}` +
+  `.chip{font-size:11px;color:#8b98b3;border:1px solid #263049;border-radius:99px;padding:1px 8px}` +
+  `.janelas{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:14px 0;min-height:16px}.j{height:14px;border-radius:2px;background:#232b40}.j.trab{background:#4ade80;box-shadow:0 0 6px #4ade8088}.j.esp{background:#fbbf24;box-shadow:0 0 6px #fbbf2488}` +
+  `.stats{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;color:#8b98b3}.stats .trab{color:#4ade80}.stats .esp{color:#fbbf24}.vazio{grid-column:1/-1}` +
+  `#visita{width:min(1400px,94vw);height:min(900px,90vh);padding:0;border:1px solid #263049;border-radius:12px;background:#12151d;color:#e6e9f2;overflow:hidden}` +
+  `#visita[open]{display:flex;flex-direction:column}#visita::backdrop{background:rgba(5,7,12,.7);backdrop-filter:blur(3px)}` +
+  `.visita-barra{display:flex;align-items:center;gap:12px;padding:8px 12px;border-bottom:1px solid #263049;background:#1a2033}.visita-barra #visita-cheia{margin-left:auto}` +
+  `#visita-fechar{background:none;border:0;color:#e6e9f2;font-size:18px;cursor:pointer;padding:2px 8px;border-radius:6px}#visita-fechar:hover{background:#263049}` +
+  `#visita-frame{flex:1;width:100%;border:0;background:#12151d}</style>`;
+
 // Script da lista (servido em /lista.js porque a CSP não aceita script inline). Escreve só com textContent: nome de
 // terceiro nunca vira HTML.
 const LISTA_JS = `
 const ul = document.getElementById('pessoas');
+const dlg = document.getElementById('visita');
+const frame = document.getElementById('visita-frame');
+const titulo = document.getElementById('visita-nome');
+const cheia = document.getElementById('visita-cheia');
+const el = (tag, cls, texto) => { const e = document.createElement(tag); if (cls) e.className = cls; if (texto !== undefined) e.textContent = texto; return e; };
+// Clique no prédio: o andar da pessoa num modal (iframe do próprio hub), sem trocar de tela.
+function abrir(nome) {
+  const url = '/v/' + encodeURIComponent(nome);
+  titulo.textContent = nome;
+  cheia.href = url;
+  frame.src = url;
+  dlg.showModal();
+}
+dlg.addEventListener('close', () => { frame.src = 'about:blank'; });
+document.getElementById('visita-fechar').addEventListener('click', () => dlg.close());
+dlg.addEventListener('click', (ev) => { if (ev.target === dlg) dlg.close(); });
+function cartao(p) {
+  const li = el('li', 'predio' + (p.esperando ? ' espera' : p.trabalhando ? ' ativo' : ''));
+  const b = el('button', 'predio-btn');
+  b.type = 'button';
+  b.addEventListener('click', () => abrir(p.nome));
+  const topo = el('div', 'predio-topo');
+  topo.append(el('span', 'predio-nome', p.nome), el('span', 'chip', p.nivel));
+  const janelas = el('div', 'janelas');
+  for (let i = 0; i < Math.min(p.agentes, 12); i++) janelas.append(el('i', i < p.esperando ? 'j esp' : i < p.esperando + p.trabalhando ? 'j trab' : 'j'));
+  const stats = el('div', 'stats');
+  stats.append(el('span', '', p.agentes + ' agente(s)'), el('span', 'trab', p.trabalhando + ' trabalhando'), el('span', 'esp', p.esperando + ' esperando'));
+  b.append(topo, janelas, stats);
+  li.append(b);
+  return li;
+}
 async function atualizar() {
   try {
     const r = await fetch('/api/lista', { credentials: 'same-origin', cache: 'no-store' });
     if (!r.ok) return;
     const itens = await r.json();
-    ul.replaceChildren();
-    if (!itens.length) { const li = document.createElement('li'); li.className = 'mut'; li.textContent = 'Ninguém online por enquanto.'; ul.append(li); return; }
-    for (const p of itens) {
-      const li = document.createElement('li');
-      const a = document.createElement('a');
-      a.href = '/v/' + encodeURIComponent(p.nome);
-      a.textContent = p.nome;
-      li.append(a, ' · nível ' + p.nivel + ' · ' + p.agentes + ' agente(s) · ' + p.trabalhando + ' trabalhando · ' + p.esperando + ' esperando');
-      ul.append(li);
-    }
+    ul.replaceChildren(...(itens.length ? itens.map(cartao) : [el('li', 'mut vazio', 'Ninguém online por enquanto.')]));
   } catch { /* próxima volta tenta de novo */ }
 }
+atualizar();
 setInterval(atualizar, 3000);
 
 // "Meu ambiente": o navegador roda na mesma máquina do Habblaud do visitante, então 127.0.0.1:<porta> é o dele.
@@ -180,6 +221,8 @@ if (campo && meu) {
 // Script da faixa de visita (/faixa.js): só ajusta o href do link "Meu ambiente" com a porta guardada na lista.
 const FAIXA_JS = `
 (() => {
+// Dentro do modal da lista o próprio modal já diz quem é e tem o fechar: a faixa só ocuparia espaço.
+if (window.top !== window) { document.getElementById('hub-faixa')?.remove(); return; }
 const a = document.getElementById('hub-meu');
 if (a) {
   let p = ${PORTA_PADRAO};
@@ -482,7 +525,13 @@ export function criarServidorHub(opcoes: OpcoesHttp): { servidor: http.Server; g
         200,
         PAGINA_BASE(
           'Habblaud Hub',
-          `<h1>Habblaud Hub</h1><p class="mut">Somente leitura. <a href="/baixar">Como conectar o seu Habblaud</a></p><p><a id="meu-ambiente" href="http://127.0.0.1:${PORTA_PADRAO}/">Meu ambiente</a> <label class="mut">porta <input id="porta" type="number" min="1" max="65535" value="${PORTA_PADRAO}" style="width:5em"></label></p><ul id="pessoas">${itens || '<li class="mut">Ninguém online por enquanto.</li>'}</ul><script src="/lista.js" defer></script>`,
+          `<header class="topo"><div><h1>Habblaud Hub</h1><p class="mut">O prédio do time · somente leitura · <a href="/baixar">Como conectar o seu Habblaud</a></p></div>` +
+            `<p class="meu"><a id="meu-ambiente" href="http://127.0.0.1:${PORTA_PADRAO}/">Meu ambiente</a> <label class="mut">porta <input id="porta" type="number" min="1" max="65535" value="${PORTA_PADRAO}"></label></p></header>` +
+            `<ul id="pessoas">${itens || '<li class="mut">Ninguém online por enquanto.</li>'}</ul>` +
+            `<dialog id="visita"><div class="visita-barra"><strong id="visita-nome"></strong><span class="mut">somente leitura</span>` +
+            `<a id="visita-cheia" target="_top">tela cheia</a><button id="visita-fechar" type="button" aria-label="Fechar">✕</button></div>` +
+            `<iframe id="visita-frame" title="Andar do colega"></iframe></dialog><script src="/lista.js" defer></script>`,
+          ESTILO_LISTA,
         ),
         req,
       );
