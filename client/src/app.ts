@@ -43,6 +43,10 @@ export function start(): void {
     });
   }
 
+  // Service worker mínimo (client/public/sw.js): só para as notificações do sistema (ui/notify.ts). Sem ele, o
+  // celular e o app instalado não mostram notificação; falhar em silêncio mantém a página como estava.
+  if ('serviceWorker' in navigator && !store.mock) void navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+
   // Facilita a depuração pelo console do navegador.
   Object.assign(window, { habblaud: { store, world, city } });
 }

@@ -24,6 +24,7 @@ export class Notifier implements UiComponent {
     private sounds: SoundBoard,
   ) {
     ctx.store.on('notice', (n) => this.onNotice(n));
+    navigator.serviceWorker?.addEventListener('message', (ev) => this.onWorkerMessage(ev));
   }
 
   /** Pede permissão de notificação ao ligar a opção. Devolve o estado final. */
@@ -53,20 +54,36 @@ export class Notifier implements UiComponent {
     if (n.level === 'alert') this.sounds.play('chime');
     else if (n.level === 'success') this.sounds.play('pop');
     if (n.level === 'alert' && prefs.browserNotifications && document.hidden && notificationState() === 'granted') {
-      try {
-        const notification = new Notification(tr('Habblaud — precisa de você'), {
-          body: n.text,
-          tag: n.agentId ?? n.id,
-          icon: '/assets/brand/favicon-32.png',
-        });
-        notification.onclick = () => {
-          window.focus();
-          if (n.agentId && this.ctx.agent(n.agentId)) this.ctx.select({ type: 'agent', id: n.agentId }, { focus: true });
-          notification.close();
-        };
-      } catch {
-        // Alguns navegadores só permitem notificações via service worker; o toast continua aparecendo.
-      }
+      this.showSystemNotification(n).catch(() => undefined); // o toast continua aparecendo
+    }
+  }
+
+  /** Mostra pelo service worker (client/public/sw.js) quando há um; senão, Notification direto na página. */
+  private async showSystemNotification(n: Notice): Promise<void> {
+    const title = tr('Habblaud — precisa de você');
+    const options: NotificationOptions = { body: n.text, tag: n.agentId ?? n.id, icon: '/assets/brand/favicon-32.png', data: { agentId: n.agentId } };
+    const registration = await navigator.serviceWorker?.getRegistration();
+    if (registration) {
+      await registration.showNotification(title, options);
+      return;
+    }
+    try {
+      const notification = new Notification(title, options);
+      notification.onclick = () => {
+        window.focus();
+        if (n.agentId && this.ctx.agent(n.agentId)) this.ctx.select({ type: 'agent', id: n.agentId }, { focus: true });
+        notification.close();
+      };
+    } catch {
+      // Sem service worker e sem Notification (ex.: celular): o toast continua aparecendo.
+    }
+  }
+
+  /** Clique numa notificação do service worker: leva à janela e ao agente. */
+  private onWorkerMessage(ev: MessageEvent): void {
+    const agentId = ev.data?.agentId;
+    if (ev.data?.type === 'notification-click' && typeof agentId === 'string' && this.ctx.agent(agentId)) {
+      this.ctx.select({ type: 'agent', id: agentId }, { focus: true });
     }
   }
 }

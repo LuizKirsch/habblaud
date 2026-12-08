@@ -189,7 +189,6 @@ export class HubUplink {
     if (!r.ok) return;
     if (r.msg.t === 'welcome') {
       this.pronto = true;
-      this.tentativa = 0;
       if (this.timerWelcome) clearTimeout(this.timerWelcome);
       this.timerWelcome = undefined;
       const ws = this.ws;
@@ -209,8 +208,17 @@ export class HubUplink {
       this.ultimoRev = undefined;
       this.pendente = undefined;
       this.agendar();
+    } else if (r.msg.t === 'ack') {
+      // Só o hub aceitar um snapshot prova que a ligação está boa: antes disso, welcome seguido de queda não zera a espera.
+      this.tentativa = 0;
     } else if (r.msg.t === 'erro') {
       log.warnOnce(`hub-uplink-erro:${r.msg.codigo}`, tr('O hub recusou o compartilhamento ({0}).', [r.msg.codigo]));
+      // Snapshot recusado por pressa (folga de 100 ms no hub): reenvia o atual no próximo intervalo, senão o hub fica
+      // com o escritório velho até a próxima mudança. ponytail: folga do hub fixa; afrouxar no gateway se repetir muito.
+      if (r.msg.codigo === 'frequencia') {
+        this.ultimoRev = undefined;
+        this.agendar();
+      }
     }
   }
 

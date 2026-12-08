@@ -24,6 +24,9 @@ do meio (0.**3**.0).
 - **Menu "Time" no Habblaud (em teste):** com `HABBLAUD_HUB_URL`, o cabeçalho lista os colegas online e leva ao andar de cada
   um no hub (ou ao prédio todo). A consulta ao hub é feita pelo servidor; o token não vai ao navegador.
 - **Time e "Visitar o time" abrem o hub já autenticado (em teste):** o link passa pelo servidor local (`/api/time/abrir`), que leva o token ao hub; antes, quem nunca abrira o hub com `?token=` via "Acesso negado".
+- **Notificações no celular e no app instalado:** o Habblaud registra um service worker mínimo (`sw.js`, sem cache), e o aviso
+  "precisa de você" (com a aba em segundo plano e a opção "Notificações do navegador" ligada) passa a aparecer pelo sistema
+  também no celular e no app instalado. O clique na notificação leva ao agente.
 
 ## [1.0.3] - 2026-10-16
 

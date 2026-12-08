@@ -161,6 +161,37 @@ describe('HubUplink', () => {
     uplink.stop();
   });
 
+  it('welcome sem ack não zera a espera: hub que aceita e derruba cada conexão não vira laço de 1 s', () => {
+    const { uplink } = montar();
+    uplink.start();
+    conectado();
+    vi.advanceTimersByTime(0);
+    ultimo().cair(); // queda sem nenhum ack do hub
+    vi.advanceTimersByTime(1_000);
+    expect(FakeSocket.todos).toHaveLength(2);
+    conectado(); // welcome de novo, mas sem o hub aceitar nada
+    ultimo().cair();
+    vi.advanceTimersByTime(1_999);
+    expect(FakeSocket.todos).toHaveLength(2);
+    vi.advanceTimersByTime(1);
+    expect(FakeSocket.todos).toHaveLength(3);
+    uplink.stop();
+  });
+
+  it('snapshot recusado por frequencia é reenviado no próximo intervalo, sem mudança no escritório', () => {
+    const { uplink } = montar();
+    uplink.start();
+    conectado();
+    vi.advanceTimersByTime(0);
+    expect(ultimo().snapshots).toHaveLength(1);
+    ultimo().receber(serializar({ t: 'erro', codigo: 'frequencia' }));
+    vi.advanceTimersByTime(999);
+    expect(ultimo().snapshots).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(ultimo().snapshots).toHaveLength(2);
+    uplink.stop();
+  });
+
   it('reconecta com espera crescente (1 s, 2 s, ... até 30 s) e reenvia tudo no welcome', () => {
     const { uplink } = montar();
     uplink.start();
