@@ -8,7 +8,7 @@ import { ES } from '@habblaud/protocol/locales/es';
 import { FR } from '@habblaud/protocol/locales/fr';
 
 const ROOT = join(import.meta.dirname, '..');
-const DIRS = ['apps/web/src', 'packages/protocol', 'apps/server', 'apps/hub/src', 'scripts'];
+const DIRS = ['apps/web/src', 'packages/protocol', 'apps/server', 'apps/hub/src', 'scripts', 'mod'];
 const DICTS: Record<string, Readonly<Record<string, string>>> = { en: EN, es: ES, fr: FR };
 
 /** Primeiro argumento literal de cada tr('...') do código (sem os testes). */

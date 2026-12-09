@@ -16,6 +16,7 @@ import { randomUUID } from 'node:crypto';
 import { statSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
 import { tr } from '@habblaud/protocol/i18n';
+import { claudeLaunch } from '../claude-bin';
 import { attachmentsRoot, promptWithAttachments, writeAttachments, type Attachment, type AttachmentStore } from './attachments';
 
 /** Tamanho máximo do pedido (o link inteiro vai pela linha de comando do `open`). */
@@ -105,9 +106,12 @@ export function cliArgs(req: SpawnRequest): string[] {
 export function createCliRunner(bin: string, timeoutMs = CLI_TIMEOUT_MS): CliRunner {
   return (req) =>
     new Promise((ok) => {
+      // Lançador do npm/bun no Windows: roda o programa de verdade; .cmd desconhecido, pelo cmd.exe, escapado.
+      const run = claudeLaunch(bin, cliArgs(req));
       // O token do hub é a identidade desta pessoa no time: o agente aberto aqui não o herda.
       const { HABBLAUD_HUB_TOKEN: _token, HABBLAUD_HUB_URL: _url, ...env } = process.env;
-      const child = execFile(bin, cliArgs(req), { cwd: req.folder, env, timeout: timeoutMs, windowsHide: true, encoding: 'utf8' }, (err, out, stderr) => {
+      const opts = { cwd: req.folder, env, timeout: timeoutMs, windowsHide: true, windowsVerbatimArguments: run.verbatim, encoding: 'utf8' } as const;
+      const child = execFile(run.file, run.args, opts, (err, out, stderr) => {
         const id = /backgrounded\s*·\s*([\w-]+)/.exec(out ?? '')?.[1];
         if (!err && id) return ok({ ok: true, id });
         const line = [stderr, out, err?.message].map((t) => (t ?? '').split('\n').map((l) => l.trim()).find(Boolean)).find(Boolean);

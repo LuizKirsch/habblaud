@@ -64,12 +64,12 @@ describe('recusaComando', () => {
 describe('parseSend com comandos', () => {
   const corpo = (text: string) => ({ agentId: 'a1', text });
 
-  it('opt-in desligado: "/..." segue como antes (a recusa continua sendo a do Claude Code, no plugin)', () => {
-    expect(parseSend(corpo('/bash\nrm'), undefined)).toEqual({ agentId: 'a1', text: '/bash\nrm' });
+  it('opt-in desligado: "/..." segue como no oficial (o plugin manda pelo command.run)', () => {
+    expect(parseSend(corpo('/bash\nrm'), undefined)).toEqual({ agentId: 'a1', text: '/bash\nrm', attachments: [] });
   });
 
   it('ligado: permitido passa intacto; não permitido, quebra e comprimento viram 400', () => {
-    expect(parseSend(corpo('/compact'), PADRAO)).toEqual({ agentId: 'a1', text: '/compact' });
+    expect(parseSend(corpo('/compact'), PADRAO)).toEqual({ agentId: 'a1', text: '/compact', attachments: [] });
     expect(() => parseSend(corpo('/install-github-app'), PADRAO)).toThrow(InvalidRequest);
     expect(() => parseSend(corpo('/compact\n/bash'), PADRAO)).toThrow(InvalidRequest);
     expect(() => parseSend(corpo(`/compact ${'x'.repeat(COMANDO_MAX)}`), PADRAO)).toThrow(InvalidRequest);
@@ -93,7 +93,7 @@ describe('POST /api/messages pelo acesso remoto', () => {
     if (server) await new Promise<void>((r) => server!.close(() => r()));
     let sent = 0;
     const registry = { send: () => (sent++, { message: { id: 'm1' } }) } as unknown as MessageRegistry;
-    const routes = createMessageRoutes(registry, () => true);
+    const routes = createMessageRoutes(registry, undefined, undefined, () => true);
     server = http.createServer((req, res) => routes(req, res, '/api/messages'));
     await new Promise<void>((r) => server!.listen(0, '127.0.0.1', () => r()));
     const { port } = server.address() as AddressInfo;
