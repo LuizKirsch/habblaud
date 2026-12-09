@@ -20,6 +20,8 @@ export interface SubagentMeta {
   spawnDepth?: number;
   requestShape?: string;
   workflowPhase?: string;
+  /** Teammate de agent team: entre uma vez e outra fica esperando mensagem, sem ter terminado. */
+  teammate?: boolean;
 }
 
 /** Sem escrita há 5 s depois de um end_turn: concluiu. */
@@ -83,6 +85,7 @@ export function parseSubagentMeta(raw: string): SubagentMeta | undefined {
     if (typeof j.spawnDepth === 'number') meta.spawnDepth = j.spawnDepth;
     if (requestShape) meta.requestShape = requestShape;
     if (workflowPhase) meta.workflowPhase = workflowPhase;
+    if (j.taskKind === 'in_process_teammate') meta.teammate = true;
     return meta;
   } catch {
     return undefined;
@@ -142,11 +145,18 @@ export interface IdleCheck {
   ended: boolean;
   /** Há ferramenta chamada sem resultado ainda. */
   pendingTool: boolean;
+  /** Teammate de agent team (ver SubagentMeta.teammate). */
+  teammate?: boolean;
+  /** Teammate aprovou o encerramento do time (TranscriptState.shutdown). */
+  shutdown?: boolean;
 }
 
 /** Conclusão por inatividade: end_turn + 5 s de silêncio, ou silêncio prolongado. */
 export function concludedByIdle(c: IdleCheck): boolean {
   const quiet = c.now - c.lastWriteAt;
+  // ponytail: teammate ocioso fica até 10 min sem escrever; sair quando o time acaba exigiria ler teams/<time>/config.json.
+  if (c.shutdown) return true;
+  if (c.teammate) return quiet >= PENDING_TOOL_TIMEOUT_MS;
   if (c.ended && !c.pendingTool && quiet >= END_TURN_QUIET_MS) return true;
   return quiet >= (c.pendingTool ? PENDING_TOOL_TIMEOUT_MS : IDLE_TIMEOUT_MS);
 }

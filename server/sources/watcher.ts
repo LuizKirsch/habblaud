@@ -706,6 +706,7 @@ export class ClaudeWatcher implements AgentSource {
    */
   private maybeStillRunning(t: SessionTracker, file: SubagentFile, quietMs: number): boolean {
     if (quietMs >= PENDING_TOOL_TIMEOUT_MS) return false;
+    if (readSubagentMeta(file.metaPath)?.teammate) return true;
     if (file.runId && !t.finishedRuns.has(file.runId)) {
       const j = this.journal(t, file.runId).get(file.agentId);
       if (j && !j.done) return true;
@@ -748,7 +749,7 @@ export class ClaudeWatcher implements AgentSource {
     }
     const finished =
       this.isFinished(t, file, meta) ||
-      (mode !== 'new' && concludedByIdle({ now, lastWriteAt: tail.mtimeMs, ended: state.ended, pendingTool: state.pendingTools.size > 0 }));
+      (mode !== 'new' && concludedByIdle({ now, lastWriteAt: tail.mtimeMs, ended: state.ended, pendingTool: state.pendingTools.size > 0, teammate: meta?.teammate, shutdown: state.shutdown }));
     if (finished) {
       t.known.set(file.path, tail.size);
       return;
@@ -828,7 +829,7 @@ export class ClaudeWatcher implements AgentSource {
       }
       const done =
         this.isFinished(t, sub.file, sub.meta) ||
-        concludedByIdle({ now, lastWriteAt: sub.tail.mtimeMs, ended: sub.state.ended, pendingTool: sub.state.pendingTools.size > 0 });
+        concludedByIdle({ now, lastWriteAt: sub.tail.mtimeMs, ended: sub.state.ended, pendingTool: sub.state.pendingTools.size > 0, teammate: sub.meta?.teammate, shutdown: sub.state.shutdown });
       if (done) {
         office.completeSub(sub.id);
         // Concluiu: nada dele roda em primeiro plano (o que estiver em segundo plano passa para o principal).

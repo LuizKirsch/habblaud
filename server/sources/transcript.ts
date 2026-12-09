@@ -129,6 +129,8 @@ export interface TranscriptState {
   lastStopReason?: string | null;
   /** O turno terminou (fim de turno, end_turn ou interrupção) e nada novo começou. */
   ended: boolean;
+  /** Teammate aprovou o pedido de encerramento do líder: saiu do time. */
+  shutdown?: boolean;
   /** Ferramentas chamadas que ainda não tiveram resultado. */
   pendingTools: Map<string, string>;
   /** Nomes das ferramentas por tool_use id (para erros e resultados de subagentes). */
@@ -462,6 +464,8 @@ class LineParser {
     this.push(describeTool(name, input), { suffix, tool: name, toolUseId: id, msgId });
     const gh = githubCallOf(name, input);
     if (gh) remember(s.github, id, gh, 64);
+    const msg = input.message as Record<string, unknown> | undefined;
+    if (name === 'SendMessage' && msg?.type === 'shutdown_response' && msg.approve === true) s.shutdown = true;
 
     switch (name) {
       case 'Agent':
@@ -625,7 +629,8 @@ class LineParser {
     if (isSpawn) {
       const agentId = str(tur.agentId);
       const runId = str(tur.runId);
-      if (tur.status === 'async_launched' || tur.isAsync === true) {
+      // Teammate (agent team) volta na hora com teammate_spawned, mas segue trabalhando: é lançamento, não término.
+      if (tur.status === 'async_launched' || tur.status === 'teammate_spawned' || tur.isAsync === true) {
         const sig: TranscriptSignal = { type: 'launched', toolUseId: id };
         if (agentId) sig.agentId = agentId;
         if (runId) sig.runId = runId;
@@ -747,6 +752,7 @@ const PREFIX_MARKERS = [
   '"type":"fork-context-ref"',
   // Lançamentos em segundo plano (para casar a notificação de término com o subagente/workflow).
   '"async_launched"',
+  '"teammate_spawned"',
   // Shells em segundo plano: lançamento e término (para saber quais ainda rodam).
   '"backgroundTaskId"',
   '<task-notification>',

@@ -230,6 +230,21 @@ describe('parseLine — sinais de subagentes', () => {
     expect(r[5].signals).toEqual([{ type: 'stopped', taskId: 'w1' }]);
   });
 
+  it('teammate de agent team: lançado (não termina)', () => {
+    const s = createTranscriptState();
+    const r = feed(s, [
+      L.assistant([L.tool('toolu_t', 'Agent', { description: 'Especificar', subagent_type: 'analista', name: 'analista', team_name: 'time' })]),
+      L.result('toolu_t', 'Spawned successfully.', { toolUseResult: { status: 'teammate_spawned', agentId: 'aanalista-1', name: 'analista' } }),
+    ]);
+    expect(r[1].signals).toEqual([{ type: 'launched', toolUseId: 'toolu_t', agentId: 'aanalista-1' }]);
+  });
+
+  it('teammate aprova o encerramento do time: shutdown', () => {
+    const s = createTranscriptState();
+    feed(s, [L.assistant([L.tool('toolu_x', 'SendMessage', { to: 'team-lead', message: { type: 'shutdown_response', request_id: 'r1', approve: true } })])]);
+    expect(s.shutdown).toBe(true);
+  });
+
   it('fork: a cópia herdada da chamada Agent não vira spawn nem término; a instrução vira o prompt', () => {
     const s = createTranscriptState();
     const r = feed(s, [
