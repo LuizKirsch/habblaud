@@ -7,7 +7,7 @@ Uso (a partir da raiz do projeto; requer Pillow e numpy):
                                                               # testa uma tomada alternativa em outra pasta
 
 Entradas: scripts/assets/specs.json e scripts/assets/.cache/raw/<id>[@tomada].png
-Saídas:   client/public/assets/** (+ manifest.json) e scripts/assets/.cache/contact-sheet.png.
+Saídas:   apps/web/public/assets/** (+ manifest.json) e scripts/assets/.cache/contact-sheet.png.
 
 Tipos de processamento (campo post.kind em specs.json):
 - native: objeto sobre magenta desenhado pela IA numa grade de "pixels grandes": chroma key,
@@ -311,7 +311,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--only", default="", help="ids de specs.json separados por vírgula")
     parser.add_argument("--take", default="", help="usa raw/<id>@<tomada>.png em vez da tomada escolhida")
-    parser.add_argument("--out", default=str(PUBLIC), help="pasta de saída (padrão: client/public/assets)")
+    parser.add_argument("--out", default=str(PUBLIC), help="pasta de saída (padrão: apps/web/public/assets)")
     args = parser.parse_args()
 
     specs = json.loads(SPECS.read_text())

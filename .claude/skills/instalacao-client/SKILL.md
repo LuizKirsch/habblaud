@@ -35,12 +35,12 @@ Regras desta skill:
 
 Repositório: `https://github.com/LuizKirsch/habblaud.git`, branch `time`.
 
-- Se o diretório atual já é esse repositório (`git remote -v` mostra `LuizKirsch/habblaud` e existe `server/hub/`): use-o e
+- Se o diretório atual já é esse repositório (`git remote -v` mostra `LuizKirsch/habblaud` e existe `apps/server/hub/`): use-o e
   rode `git pull --ff-only`.
 - Senão: clone em `~/habblaud-time` (`git clone --branch time https://github.com/LuizKirsch/habblaud.git ~/habblaud-time`)
   e, se a pasta já existir, `git -C ~/habblaud-time pull --ff-only`. Se o clone pedir login, o repositório está privado:
   pare e diga ao colega para pedir acesso ao dono.
-- Confirme que existe `server/hub/uplink.ts`. Se não existir, a branch errada foi baixada: pare e avise.
+- Confirme que existe `apps/server/hub/uplink.ts`. Se não existir, a branch errada foi baixada: pare e avise.
 
 Depois, **dentro do repositório**:
 

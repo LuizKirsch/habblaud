@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="client/public/assets/brand/logo-mark@4x.png" width="96" alt="Logo do Habblaud: um pequeno prédio em pixel art" />
+  <img src="apps/web/public/assets/brand/logo-mark@4x.png" width="96" alt="Logo do Habblaud: um pequeno prédio em pixel art" />
 </p>
 
 <h1 align="center">Habblaud</h1>
@@ -499,7 +499,7 @@ feed continua mostrando o que acontece agora.
 O servidor grava a linha do tempo **a partir do momento em que está ligado** (não dá para reconstruir o passado):
 resumos do que o escritório mostra, sem conversas, em `~/.habblaud/timeline/` (no Docker, no volume de dados), com
 limite de tamanho por dia e os últimos **7 dias** guardados. Para não gravar: `HABBLAUD_TIMELINE=0`. Detalhes em
-[`server/README.md`](server/README.md#linha-do-tempo-timelapse).
+[`apps/server/README.md`](apps/server/README.md#linha-do-tempo-timelapse).
 
 Os personagens andam mais rápido no replay, mas nas velocidades altas quem fica pouco tempo no escritório quase não
 chega à mesa; pular para outro ponto mostra todos já no lugar.
@@ -818,7 +818,7 @@ vez por dia.
 **Dados verdadeiros.** O World só funciona se os prédios forem de verdade: mudar o Habblaud para mandar andares,
 agentes, status, tokens ou personagens inventados ou inflados quebra os Termos de Uso e bane a conta (o servidor confere
 a plausibilidade de cada pacote). Mudar o Habblaud para qualquer outra coisa continua livre (MIT). Como o Habblaud fala
-com o World: [shared/world/README.md](shared/world/README.md).
+com o World: [packages/protocol/world/README.md](packages/protocol/world/README.md).
 
 **Testar com um servidor do mundo local.** Para quem desenvolve o World, com o servidor do mundo rodando no próprio
 computador (por exemplo, em Docker, publicado na porta 4848):
@@ -852,7 +852,7 @@ Como a seção fica, no modo demonstração (`?mock=1&world=logged_out`, `waitin
   quem aparece e o que cada um faz.
 - **Shells rodando:** nos transcripts, cada `Bash` em segundo plano (ou comando longo em primeiro plano) vira um
   "shell" com rótulo e cronômetro, até chegar a notificação de que terminou, falhou ou foi interrompido.
-- **Vida social:** as rodas, as personalidades e as moedinhas são simulação do navegador (`client/src/world/social/`),
+- **Vida social:** as rodas, as personalidades e as moedinhas são simulação do navegador (`apps/web/src/world/social/`),
   sem nenhum efeito nos agentes de verdade. A personalidade sai da semente de cada agente (é a mesma em qualquer
   navegador); as carteiras ficam no `localStorage` do navegador.
 - **O que cada um está fazendo:** o servidor acompanha o fim dos transcripts (`.jsonl`) das sessões abertas e traduz
@@ -878,7 +878,7 @@ mod/      o mod do Habblaud e os plugins de permissões e de mensagens (plugins 
 
 | Rota | Descrição |
 | --- | --- |
-| `GET /api/stream` | SSE com os eventos `snapshot`, `feed` e `notice` (formato em `shared/types.ts`). |
+| `GET /api/stream` | SSE com os eventos `snapshot`, `feed` e `notice` (formato em `packages/protocol/types.ts`). |
 | `GET /api/snapshot` | Estado atual do escritório. |
 | `GET /api/agents/:id` | Detalhes de um agente, com até 200 atividades. |
 | `GET /api/agents/:id/terminal` | SSE do terminal (eventos `init` e `append`); só com acesso local. |
@@ -899,7 +899,7 @@ mod/      o mod do Habblaud e os plugins de permissões e de mensagens (plugins 
 | `POST /api/codex/events` | Eventos dos hooks do Codex (sessão aberta, ferramenta, aprovação, fim do turno). Só com acesso local. |
 | `/api/codex/bridge/poll` e `/ack` | O `npm run codex:bridge` busca as mensagens para o Codex e confirma a entrega. Só com acesso local. |
 
-Mais detalhes do servidor em [`server/README.md`](server/README.md).
+Mais detalhes do servidor em [`apps/server/README.md`](apps/server/README.md).
 
 </details>
 
@@ -1200,7 +1200,7 @@ depois de uma atualização, o Habblaud pode deixar de funcionar, total ou parci
 
 ## Licença
 
-[MIT](LICENSE). As imagens em `client/public/assets` (logotipo, ilustrações, quadros e pôsteres) foram geradas com
+[MIT](LICENSE). As imagens em `apps/web/public/assets` (logotipo, ilustrações, quadros e pôsteres) foram geradas com
 IA para este projeto e convertidas em pixel art pelos scripts de `scripts/assets/`.
 
 ## Vida social

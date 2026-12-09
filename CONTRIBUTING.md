@@ -24,10 +24,10 @@ O escritório de desenvolvimento fica em <http://localhost:4747>.
 O Habblaud tem interface em português, inglês, espanhol e francês. O português é a língua de origem:
 
 - Todo texto que aparece para quem usa (interface, erros, logs, scripts de instalação) é escrito em português dentro
-  de `tr()` (`shared/i18n.ts`). Valores entram por lacunas numeradas: `tr('Lendo {0}', [arquivo])`, nunca uma
+  de `tr()` (`packages/protocol/i18n.ts`). Valores entram por lacunas numeradas: `tr('Lendo {0}', [arquivo])`, nunca uma
   template string dentro do `tr()`.
 - A chave da tradução é o próprio texto em português: mudar o texto muda a chave. Atualize as traduções dele em
-  `shared/locales/` (`en.ts`, `es.ts`, `fr.ts`) ou deixe sem: um texto sem tradução aparece em português.
+  `packages/protocol/locales/` (`en.ts`, `es.ts`, `fr.ts`) ou deixe sem: um texto sem tradução aparece em português.
 - `npm run i18n:check` lista os textos sem tradução e as traduções que sobraram.
 
 ## Verificar uma mudança
@@ -56,9 +56,9 @@ Use o caminho do plugin alterado (`mod/habblaud-permissoes` ou `mod/habblaud-men
 - Para mudanças visuais, inclua uma captura de tela ou um GIF, se ajudar a mostrar o resultado. Faça as capturas no
   modo demonstração (`?mock=1` na URL ou `npm run demo`), que mostra só agentes fictícios.
 - Atualize a seção **Não lançado** do `CHANGELOG.md` quando a mudança trouxer algo visível para quem usa o Habblaud.
-- PRs que tocam `shared/world/` ou `server/world/` (Habblaud World) explicam o que muda no que sai do computador, e a
+- PRs que tocam `packages/protocol/world/` ou `apps/server/world/` (Habblaud World) explicam o que muda no que sai do computador, e a
   revisão confere a lista de [`docs/world/privacidade.md`](docs/world/privacidade.md) contra o código. Leia antes o
-  [`shared/world/README.md`](shared/world/README.md).
+  [`packages/protocol/world/README.md`](packages/protocol/world/README.md).
 - Não inclua dados pessoais, credenciais ou conteúdo privado de sessões em capturas, exemplos ou logs.
 
 Se algo não estiver claro, pergunte na issue relacionada antes de seguir por uma direção que possa mudar o comportamento do projeto.

@@ -16,6 +16,11 @@ WORKDIR /app
 
 # Dependências primeiro: a camada fica em cache enquanto o lockfile não mudar.
 COPY package.json package-lock.json ./
+# Os package.json dos workspaces entram antes do npm ci: sem eles o npm não monta os links de @habblaud/*.
+COPY apps/server/package.json apps/server/
+COPY apps/web/package.json apps/web/
+COPY apps/hub/package.json apps/hub/
+COPY packages/protocol/package.json packages/protocol/
 RUN npm ci --no-audit --no-fund
 
 COPY . .

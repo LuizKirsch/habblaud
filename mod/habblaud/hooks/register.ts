@@ -7,7 +7,7 @@
 //    (depois de cada turno e quando um limite anda um ponto inteiro) grava
 //    <HABBLAUD_USAGE_DIR ou ~/.habblaud/usage>/<conta>.json no MESMO formato do scripts/statusline-tap.mjs
 //    ({accountId, configDir, fetchedAt, five_hour, seven_day}, `resets_at` em segundos) mais
-//    `source: "mod"`. O servidor lê esses arquivos em server/accounts/statusline.ts.
+//    `source: "mod"`. O servidor lê esses arquivos em apps/server/accounts/statusline.ts.
 // 2. Uma linha embaixo do prompt quando OUTRA sessão precisa de você: a cada 5 s pergunta ao Habblaud
 //    local (GET /api/mod/summary, que já tira da lista esta sessão e os subagentes dela). Fora do ar, a
 //    linha some e as perguntas passam a ser a cada 30 s até ele voltar. Só onde a sessão desenha
@@ -287,7 +287,7 @@ async function writeUsage($: EngineInterface, rateLimits: readonly SessionRateLi
   const key = JSON.stringify([file, rec.configDir, rec.five_hour, rec.seven_day])
   if (lastWrite && lastWrite.key === key && now - lastWrite.at >= 0 && now - lastWrite.at < MIN_REWRITE_MS) return
   // $.fs.write cria a pasta se faltar e NÃO é atômico: o leitor do servidor ignora uma leitura pela
-  // metade e fica com o último registro bom (server/accounts/statusline.ts).
+  // metade e fica com o último registro bom (apps/server/accounts/statusline.ts).
   await $.fs.write(file, `${JSON.stringify(rec)}\n`)
   lastWrite = { key, at: now }
 }

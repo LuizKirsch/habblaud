@@ -13,22 +13,22 @@
 // confere cada mensagem antes (id de thread, pasta do Codex que existe). O texto das mensagens nunca vai para a tela.
 // Também começa os agentes novos pedidos no escritório (com HABBLAUD_PTY=1 no Habblaud; anexos gravados em
 // ~/.habblaud/attachments/), lê os arquivos das entregas (só de pastas de projeto conhecidas, da pasta temporária e dos
-// anexos) e transcreve o ditado com o Whisper local (whisper-cli + ffmpeg + modelo; ver server/dictation/whisper.ts).
+// anexos) e transcreve o ditado com o Whisper local (whisper-cli + ffmpeg + modelo; ver apps/server/dictation/whisper.ts).
 // Arquivos e ditado usam rodadas com espera: o Habblaud só responde quando chega trabalho (ou a cada 20 s).
 // Ctrl+C para parar.
 import { statSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { isClaudeDir } from '../server/accounts/detect';
-import { createCodexQueueRunner, findCodexBin, THREAD_ID, type CodexQueueResult, type CodexQueueRunner } from '../server/messages/codex';
-import { tr } from '../shared/i18n';
-import { createCliRunner, createOpener, folderProblem, launch, parseSpawn, type CliRunner, type Opener, type SpawnHow } from '../server/spawn/spawn';
-import { runnableClaudeBin } from '../server/claude-bin';
-import { ATTACHMENT_MAX_BYTES, ATTACHMENTS_PER_SPAWN, attachmentsRoot, promptWithAttachments, safeFileName, writeAttachments, type Attachment } from '../server/spawn/attachments';
-import { createWhisperTranscriber, findWhisper, type Transcriber } from '../server/dictation/whisper';
-import { checkFile, insideKnownFolder, tempRoots } from '../server/deliveries/files';
-import { discoverClaudeDirs } from '../server/accounts/detect';
-import { HOST_WAIT_MS } from '../server/host-wait';
+import { isClaudeDir } from '../apps/server/accounts/detect';
+import { createCodexQueueRunner, findCodexBin, THREAD_ID, type CodexQueueResult, type CodexQueueRunner } from '../apps/server/messages/codex';
+import { tr } from '@habblaud/protocol/i18n';
+import { createCliRunner, createOpener, folderProblem, launch, parseSpawn, type CliRunner, type Opener, type SpawnHow } from '../apps/server/spawn/spawn';
+import { runnableClaudeBin } from '../apps/server/claude-bin';
+import { ATTACHMENT_MAX_BYTES, ATTACHMENTS_PER_SPAWN, attachmentsRoot, promptWithAttachments, safeFileName, writeAttachments, type Attachment } from '../apps/server/spawn/attachments';
+import { createWhisperTranscriber, findWhisper, type Transcriber } from '../apps/server/dictation/whisper';
+import { checkFile, insideKnownFolder, tempRoots } from '../apps/server/deliveries/files';
+import { discoverClaudeDirs } from '../apps/server/accounts/detect';
+import { HOST_WAIT_MS } from '../apps/server/host-wait';
 import { readFileSync } from 'node:fs';
 
 export const DEFAULT_PORT = 4747;

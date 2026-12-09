@@ -3,7 +3,7 @@
 Marca, ilustrações da UI e arte de parede do Habblaud. Os modelos de imagem da OpenRouter desenham
 as imagens, que o pós-processamento em Python transforma em pixel art de verdade: grade nítida,
 paleta limitada, sem dithering, alfa binário e ampliações só com NEAREST. Personagens e móveis
-**não** estão aqui: são procedurais (`client/src/art`).
+**não** estão aqui: são procedurais (`apps/web/src/art`).
 
 ```
 scripts/assets/
@@ -15,7 +15,7 @@ scripts/assets/
   test_pixelops.py      testes (unittest da stdlib)
   generation-log.json   todas as requisições: modelo, prompt exato, arquivo, custo e tomadas escolhidas
   .cache/               (ignorado) raw/ = imagem bruta em uso, takes/ = todas as tomadas, contact-sheet.png
-client/public/assets/   saída final, servida pelo Vite em /assets/ (manifest.json descreve tudo)
+apps/web/public/assets/   saída final, servida pelo Vite em /assets/ (manifest.json descreve tudo)
 ```
 
 ## Uso
@@ -30,7 +30,7 @@ node scripts/assets/generate.mjs gen               # gera o que falta em .cache/
 node scripts/assets/generate.mjs gen poster-cat --force                          # nova tomada
 node scripts/assets/generate.mjs gen logo-mark --model openai/gpt-5.4-image-2 --as gpt   # tomada alternativa
 node scripts/assets/generate.mjs pick logo-mark gpt                              # adota a tomada alternativa
-python3 -E scripts/assets/postprocess.py           # gera client/public/assets/** + manifest + folha de contato
+python3 -E scripts/assets/postprocess.py           # gera apps/web/public/assets/** + manifest + folha de contato
 python3 -E scripts/assets/postprocess.py --only painting-cat --out /tmp/teste    # testa um asset isolado
 python3 -E scripts/assets/test_pixelops.py         # testes (grade/desampliação, chroma key, moda, fonte, marks)
 ```
@@ -109,7 +109,7 @@ Decisão:
   de pixel fecha a abertura do "C" ("Oode Town"). Por isso há uma fonte bitmap proporcional 5x7
   própria, com minúsculas, descendentes e acentos do português (á à â ã é ê í ó ô õ ú ç).
 
-## Entregáveis (`client/public/assets/`)
+## Entregáveis (`apps/web/public/assets/`)
 
 | Arquivo | Tamanho | Observação |
 |---|---|---|
@@ -152,7 +152,7 @@ Decisão:
 Caminhos relativos a `/assets/`. `w`/`h` são do arquivo. `tiles` é a largura do vão na parede em
 tiles (pôster 1, pintura 2, pintura larga 4), útil para escolher a arte certa para cada moldura. Na ilustração, `scale` indica a ampliação
 NEAREST já aplicada (nativo = w/scale). `variant` dos pôsteres é o valor da variant do móvel `poster`
-em `client/src/art/api.ts` (`ship_it` incluso).
+em `apps/web/src/art/api.ts` (`ship_it` incluso).
 
 ## Orçamento e log
 

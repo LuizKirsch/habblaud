@@ -37,15 +37,15 @@ import { chmodSync, mkdirSync, readFileSync, realpathSync, renameSync, statSync,
 import { homedir } from 'node:os';
 import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import type { AccountInfo, SourceInfo } from '../shared/types';
-import { codexDirsRefused, detectAccounts, discoverClaudeDirs, type DetectedAccount } from '../server/accounts/detect';
-import { detectCodexAccounts, discoverCodexDirs } from '../server/sources/codex/accounts';
-import { describeStateMigration, LEGACY_NAME, legacyEnvWarning, migrateLegacyStateDir } from '../server/legacy';
+import type { AccountInfo, SourceInfo } from '@habblaud/protocol/types';
+import { codexDirsRefused, detectAccounts, discoverClaudeDirs, type DetectedAccount } from '../apps/server/accounts/detect';
+import { detectCodexAccounts, discoverCodexDirs } from '../apps/server/sources/codex/accounts';
+import { describeStateMigration, LEGACY_NAME, legacyEnvWarning, migrateLegacyStateDir } from '../apps/server/legacy';
 import { makeClaudeRunner, MIN_CLAUDE_VERSION, readPackageVersion, updateInstalledMods, type ModUpdateResult } from './mod-install';
-import { tr } from '../shared/i18n';
-import { readEnvValue } from '../server/remote/envfile';
-import { parseWorldConfig } from '../server/config';
-import { ensureServerCert, remoteTargets, remoteTlsBase, tlsPaths } from '../server/remote/tls';
+import { tr } from '@habblaud/protocol/i18n';
+import { readEnvValue } from '../apps/server/remote/envfile';
+import { parseWorldConfig } from '../apps/server/config';
+import { ensureServerCert, remoteTargets, remoteTlsBase, tlsPaths } from '../apps/server/remote/tls';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const HOME = process.env.HOME || homedir();
@@ -57,7 +57,7 @@ const ENV_FILE = join(ROOT, '.env');
 const USAGE_DIR = process.env.HABBLAUD_USAGE_DIR?.trim() ? resolve(process.env.HABBLAUD_USAGE_DIR.trim()) : join(STATE_DIR, 'usage');
 /** Onde essa pasta aparece no container. */
 const CONTAINER_USAGE_DIR = '/usage';
-/** Onde o container lê o certificado do acesso remoto (server/http/remote.ts). */
+/** Onde o container lê o certificado do acesso remoto (apps/server/http/remote.ts). */
 const CONTAINER_REMOTE_TLS_DIR = '/remote-tls';
 const SERVICE = 'habblaud';
 /** Raiz das montagens dentro do container: /claude/<conta>/{projects,sessions}. */

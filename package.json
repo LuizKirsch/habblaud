@@ -2,6 +2,10 @@
   "name": "habblaud",
   "version": "1.0.3",
   "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "description": "Escritório virtual animado que mostra, em tempo real, o que seus agentes do Claude Code estão fazendo.",
   "license": "MIT",
   "repository": {
@@ -14,7 +18,7 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "dev": "tsx watch --clear-screen=false --exclude './client/**' server/index.ts --dev",
+    "dev": "tsx watch --clear-screen=false --exclude './apps/web/**' apps/server/index.ts --dev",
     "dev:client": "vite --config vite.config.ts",
     "demo": "HABBLAUD_DEMO=1 npm run dev",
     "demo:timeline": "tsx scripts/demo-timeline.ts",
@@ -23,12 +27,15 @@
     "build:client": "vite build --config vite.config.ts",
     "build:server": "node scripts/build-server.mjs",
     "start": "node dist/server/index.js",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p server/tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p apps/server/tsconfig.json && tsc --noEmit -p apps/hub/tsconfig.json",
     "test": "vitest run",
     "i18n:check": "tsx scripts/i18n-check.ts",
     "docker:up": "tsx scripts/docker-up.ts",
     "docker:down": "tsx scripts/docker-up.ts --down",
     "docker:logs": "docker compose logs -f habblaud",
+    "hub:up": "docker compose -f apps/hub/docker-compose.yml up --build -d",
+    "hub:down": "docker compose -f apps/hub/docker-compose.yml down",
+    "hub:logs": "docker compose -f apps/hub/docker-compose.yml logs -f hub",
     "usage:install": "tsx scripts/statusline-install.ts install",
     "usage:uninstall": "tsx scripts/statusline-install.ts uninstall",
     "usage:status": "tsx scripts/statusline-install.ts status",

@@ -42,7 +42,7 @@ services:
       # 1 liga o Novo agente pelo escritório (no Docker, quem começa a sessão é o auxiliar do host, npm run
       # codex:bridge; o terminal interativo em si não roda no container).
       HABBLAUD_PTY: ${HABBLAUD_PTY:-}
-      # Acesso remoto com login (server/http/remote.ts).
+      # Acesso remoto com login (apps/server/http/remote.ts).
       HABBLAUD_REMOTE_USER: ${HABBLAUD_REMOTE_USER:-}
       HABBLAUD_REMOTE_PASSWORD_HASH: ${HABBLAUD_REMOTE_PASSWORD_HASH:-}
       HABBLAUD_REMOTE_ALLOW: ${HABBLAUD_REMOTE_ALLOW:-}

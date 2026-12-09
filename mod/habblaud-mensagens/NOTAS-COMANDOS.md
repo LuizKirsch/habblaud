@@ -31,7 +31,7 @@ com essa saída por quem é dono dele.
 ## Caminho da mensagem
 
 ```
-página (127.0.0.1:4747) ──POST /api/messages──▶ server/messages/http.ts ──▶ registry.parseSend ──▶ fila
+página (127.0.0.1:4747) ──POST /api/messages──▶ apps/server/messages/http.ts ──▶ registry.parseSend ──▶ fila
                                                    │ 403 se "/..." pela porta remota      │ 400 se "/..." fora das regras
 plugin (cada sessão) ──POST /api/mod/inbox──▶ recebe o texto ──▶ "/..." e opt-in ligado? ── sim ─▶ comandoDe ─▶ $.command.run
                                                                               └── não ─▶ $.prompt.submit (como antes)
@@ -42,7 +42,7 @@ plugin (cada sessão) ──POST /api/mod/inbox──▶ recebe o texto ──�
 
 | Regra | Onde |
 |---|---|
-| Opt-in `HABBLAUD_MENSAGENS_COMANDOS`: vazio, `0`, `off`, `false`, `no` = desligado; `1`/`on`/`true` = lista padrão; `compact,model` = só essa lista; lista com nome inválido = desligado | `server/messages/comandos.ts` (`comandosPermitidos`) e `hooks/register.ts` (cópia) |
+| Opt-in `HABBLAUD_MENSAGENS_COMANDOS`: vazio, `0`, `off`, `false`, `no` = desligado; `1`/`on`/`true` = lista padrão; `compact,model` = só essa lista; lista com nome inválido = desligado | `apps/server/messages/comandos.ts` (`comandosPermitidos`) e `hooks/register.ts` (cópia) |
 | Lista padrão: `/compact`, `/clear`, `/context`, `/cost`, `/model`, `/help`, `/status`: só mexem na conversa ou mostram informação. Nada de `/install-github-app`, `/permissions`, `/hooks`, `/mcp`, `/plugin`, `/config`, `/init`, `/login`, nem comandos de plugin/skill (que podem fazer qualquer coisa) | idem |
 | Uma linha só: qualquer caractere de controle (`\r`, `\n`, tab) ou U+2028/2029 depois do trim recusa | `recusaComando` / `comandoDe` |
 | No máximo 500 caracteres (comando + argumentos) | idem |
@@ -58,9 +58,9 @@ hoje. Com só o plugin ligado, o servidor deixa passar e o plugin aplica a lista
 - **Só o Habblaud local.** `POST /api/messages` só existe com as mensagens ligadas (trava do terminal: porta presa
   ao loopback) e exige Host local (`http/app.ts`, `trusted`) e Origin local (`http/guard.ts`, contra CSRF). A porta
   remota (celular com login e `HABBLAUD_REMOTE_ALLOW=messages`) pode mandar mensagens comuns. Para comandos,
-  `server/messages/http.ts` responde **403 sempre**, com o opt-in ligado ou não, porque o plugin não sabe de onde a
+  `apps/server/messages/http.ts` responde **403 sempre**, com o opt-in ligado ou não, porque o plugin não sabe de onde a
   mensagem veio.
-- **O hub não chega a essa rota.** O uplink (`server/hub/uplink.ts`) abre um WebSocket de saída, só envia
+- **O hub não chega a essa rota.** O uplink (`apps/server/hub/uplink.ts`) abre um WebSocket de saída, só envia
   `hello/snapshot/nivel/ping` e só aceita `welcome/ack/erro/pong` (`parseMensagemHub`). Nenhuma mensagem do hub vira
   chamada HTTP local ou entrada na fila. O hub em si não tem rota de escrita para o Habblaud pessoal (SPEC §1).
   Visitante do hub = só leitura.
@@ -71,7 +71,7 @@ hoje. Com só o plugin ligado, o servidor deixa passar e o plugin aplica a lista
 
 ## Testes
 
-- `server/messages/comandos.test.ts` (vitest): leitura da variável, permitido, não permitido, quebra de linha,
+- `apps/server/messages/comandos.test.ts` (vitest): leitura da variável, permitido, não permitido, quebra de linha,
   comprimento, `parseSend` ligado e desligado, 403 pela porta remota.
 - `tests/habblaud-mensagens.test.ts` (`claude plugin test`): desligado (a recusa do host continua), ligado
   (permitido vai pelo `command.run`, texto comum pelo `prompt.submit`), recusas sem tocar na sessão, funções puras.

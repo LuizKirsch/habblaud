@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    include: ['server/**/*.test.ts', 'shared/**/*.test.ts', 'client/src/**/*.test.ts'],
+    include: ['apps/server/**/*.test.ts', 'apps/hub/src/**/*.test.ts', 'packages/protocol/**/*.test.ts', 'apps/web/src/**/*.test.ts'],
     environment: 'node',
   },
 });

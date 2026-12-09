@@ -309,7 +309,7 @@ describe('comandos (HABBLAUD_MENSAGENS_COMANDOS)', () => {
 })
 
 describe('funções puras', () => {
-  test('comandos: leitura da variável e regras (mesmas de server/messages/comandos.ts)', () => {
+  test('comandos: leitura da variável e regras (mesmas de apps/server/messages/comandos.ts)', () => {
     expect(comandosPermitidos(undefined)).toBeUndefined()
     expect(comandosPermitidos('0')).toBeUndefined()
     expect(comandosPermitidos('off')).toBeUndefined()

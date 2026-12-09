@@ -52,7 +52,7 @@ export const SUBMIT_WAIT_MS = 2_000
 /** Tamanho máximo do motivo de uma falha (vem de um hook ou de uma exceção; o texto da mensagem nunca é cortado). */
 export const MAX_REASON = 500
 
-/** Comandos permitidos com HABBLAUD_MENSAGENS_COMANDOS=1 (cópia de server/messages/comandos.ts). */
+/** Comandos permitidos com HABBLAUD_MENSAGENS_COMANDOS=1 (cópia de apps/server/messages/comandos.ts). */
 export const COMANDOS_PADRAO: readonly string[] = ['compact', 'clear', 'context', 'cost', 'model', 'help', 'status']
 /** Tamanho máximo de um comando com os argumentos. */
 export const COMANDO_MAX = 500
@@ -61,7 +61,7 @@ const LIGADO = /^(1|true|yes|sim|on)$/i
 const DESLIGADO = /^(0|false|no|nao|não|off)$/i
 const QUEBRA = /[\u0000-\u001f\u007f\u2028\u2029]/
 
-/** Mensagem como POST /api/mod/inbox entrega (shared/types.ts, InboxMessage). */
+/** Mensagem como POST /api/mod/inbox entrega (packages/protocol/types.ts, InboxMessage). */
 export interface InboxMessage {
   id: string
   /** O texto como foi digitado; vazio quando o servidor mandou algo que não é texto. */
@@ -185,7 +185,7 @@ export function reasonText(raw: unknown, fallback: string): string {
 }
 
 /**
- * Lista de permitidos a partir de HABBLAUD_MENSAGENS_COMANDOS (as mesmas regras de server/messages/comandos.ts);
+ * Lista de permitidos a partir de HABBLAUD_MENSAGENS_COMANDOS (as mesmas regras de apps/server/messages/comandos.ts);
  * undefined = desligado. "1"/"on" = a padrão; "compact,model" = só esses; vazio, "0" ou nome inválido = desligado.
  */
 export function comandosPermitidos(valor: string | undefined): ReadonlySet<string> | undefined {

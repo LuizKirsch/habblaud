@@ -38,8 +38,8 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, statSync } from 'nod
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { discoverClaudeDirs, expandHome, isDefaultDir } from '../server/accounts/detect';
-import { LEGACY_NAME } from '../server/legacy';
+import { discoverClaudeDirs, expandHome, isDefaultDir } from '../apps/server/accounts/detect';
+import { LEGACY_NAME } from '../apps/server/legacy';
 import { DEFAULT_PORT, installedHook, planUninstall as planHookUninstall } from './hooks-install';
 import {
   formatAge,
@@ -52,7 +52,7 @@ import {
   writeSettings,
   type Settings,
 } from './statusline-install';
-import { tr } from '../shared/i18n';
+import { tr } from '@habblaud/protocol/i18n';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -121,7 +121,7 @@ export function accountEnv(env: NodeJS.ProcessEnv, dir: string, home: string): N
 }
 
 // ---------------------------------------------------------------------------------------------
-// Funções puras (testadas em server/test/mod-install.test.ts)
+// Funções puras (testadas em apps/server/test/mod-install.test.ts)
 // ---------------------------------------------------------------------------------------------
 
 type Rec = Record<string, unknown>;

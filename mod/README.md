@@ -4,7 +4,7 @@ O repositório é também um marketplace de plugins do Claude Code: `.claude-plu
 lista o marketplace `habblaud` com três plugins, um em cada pasta daqui: o mod `habblaud` (só observa),
 `habblaud-permissoes` (responder permissões pelo escritório) e `habblaud-mensagens` (mandar mensagens pelo
 escritório). O `npm run mod:install` instala os três; `--sem-permissoes` e `--sem-mensagens` deixam o seu de fora.
-As versões acompanham o `package.json` (o teste `server/test/mod.test.ts` falha se divergirem).
+As versões acompanham o `package.json` (o teste `apps/server/test/mod.test.ts` falha se divergirem).
 
 Testado com o **Claude Code 2.1.293** (o `habblaud-mensagens`, por enquanto só pelo `claude plugin test` do
 2.1.295). Mods (hooks em TypeScript carregados pelo próprio Claude Code) existem a partir da 2.1.287; a API ainda é

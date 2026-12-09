@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="client/public/assets/brand/logo-mark@4x.png" width="96" alt="Habblaud logo: a small pixel-art building" />
+  <img src="apps/web/public/assets/brand/logo-mark@4x.png" width="96" alt="Habblaud logo: a small pixel-art building" />
 </p>
 
 <h1 align="center">Habblaud</h1>
@@ -501,7 +501,7 @@ feed keeps showing what's happening now.
 The server records the timeline **from the moment it's turned on** (the past can't be rebuilt):
 summaries of what the office shows, without conversations, in `~/.habblaud/timeline/` (in Docker, in the data volume), with
 a size limit per day and the last **7 days** kept. To not record: `HABBLAUD_TIMELINE=0`. Details in
-[`server/README.md`](server/README.md#linha-do-tempo-timelapse).
+[`apps/server/README.md`](apps/server/README.md#linha-do-tempo-timelapse).
 
 The characters walk faster in the replay, but at high speeds anyone who stays only briefly in the office barely
 reaches their desk; jumping to another point shows everyone already in place.
@@ -822,7 +822,7 @@ Once a day.
 **Truthful data.** The World only works if the buildings are real: changing Habblaud to send invented or inflated
 floors, agents, statuses, tokens or characters breaks the Terms of Use and gets the account banned (the server checks
 the plausibility of every packet). Changing Habblaud for anything else stays free (MIT). How Habblaud talks to the World
-(in Portuguese): [shared/world/README.md](shared/world/README.md).
+(in Portuguese): [packages/protocol/world/README.md](packages/protocol/world/README.md).
 
 **Testing with a local world server.** For World development, with the world server running on the same computer (for
 example, in Docker, published on port 4848):
@@ -856,7 +856,7 @@ How the section looks, in demo mode (`?mock=1&world=logged_out`, `waiting` or `a
   who shows up and what each one does.
 - **Running shells:** in the transcripts, each background `Bash` (or long foreground command) becomes a
   "shell" with a label and a timer, until the notification arrives that it finished, failed or was interrupted.
-- **Social life:** the hangouts, the personalities and the coins are a simulation in the browser (`client/src/world/social/`),
+- **Social life:** the hangouts, the personalities and the coins are a simulation in the browser (`apps/web/src/world/social/`),
   with no effect at all on the real agents. The personality comes from each agent's seed (it's the same in any
   browser); the wallets are kept in the browser's `localStorage`.
 - **What each one is doing:** the server follows the end of the transcripts (`.jsonl`) of the open sessions and turns
@@ -882,7 +882,7 @@ mod/      o mod do Habblaud e os plugins de permissões e de mensagens (plugins 
 
 | Route | Description |
 | --- | --- |
-| `GET /api/stream` | SSE with the `snapshot`, `feed` and `notice` events (format in `shared/types.ts`). |
+| `GET /api/stream` | SSE with the `snapshot`, `feed` and `notice` events (format in `packages/protocol/types.ts`). |
 | `GET /api/snapshot` | Current state of the office. |
 | `GET /api/agents/:id` | An agent's details, with up to 200 activities. |
 | `GET /api/agents/:id/terminal` | Terminal SSE (`init` and `append` events); local access only. |
@@ -903,7 +903,7 @@ mod/      o mod do Habblaud e os plugins de permissões e de mensagens (plugins 
 | `POST /api/codex/events` | Events from the Codex hooks (session opened, tool, approval, end of turn). Local access only. |
 | `/api/codex/bridge/poll` and `/ack` | `npm run codex:bridge` fetches the messages for Codex and confirms delivery. Local access only. |
 
-More server details in [`server/README.md`](server/README.md).
+More server details in [`apps/server/README.md`](apps/server/README.md).
 
 </details>
 
@@ -1205,7 +1205,7 @@ after an update, Habblaud may stop working, fully or partially, until it's adjus
 
 ## License
 
-[MIT](LICENSE). The images in `client/public/assets` (logo, illustrations, pictures and posters) were generated with
+[MIT](LICENSE). The images in `apps/web/public/assets` (logo, illustrations, pictures and posters) were generated with
 AI for this project and converted into pixel art by the scripts in `scripts/assets/`.
 
 ## Social life

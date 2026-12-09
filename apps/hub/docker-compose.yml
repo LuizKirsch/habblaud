@@ -1,0 +1,27 @@
+# Hub do Habblaud. Rode com `npm run hub:up` na raiz ou a partir desta pasta: o Compose lê o arquivo de variáveis ao lado (HUB_TOKEN, HUB_PUBLICAR).
+# O contexto de build é a raiz do repositório, por isso `context: ../..`.
+services:
+  hub:
+    build:
+      context: ../..
+      dockerfile: apps/hub/Dockerfile
+    image: habblaud-hub:local
+    container_name: habblaud-hub
+    restart: unless-stopped
+    ports:
+      - "${HUB_PUBLICAR:-4800}:4800"
+    environment:
+      # Obrigatório: sem token o hub recusa subir. O valor fica só no arquivo de variáveis local, nunca aqui.
+      HUB_TOKEN: ${HUB_TOKEN:?defina o token em apps/hub/.env}
+      # Opcional: token por pessoa para publicar (nome=token,nome2=token2). Vazio mantém o modo de token único.
+      HUB_TOKENS: ${HUB_TOKENS:-}
+      # Opcionais: tetos por IP (vazio = padrão do hub, 32 e 16; 0 = sem teto por IP). Atrás do portproxy do WSL todos
+      # chegam com o mesmo IP; ver apps/hub/.env.example.
+      HUB_MAX_SSE_POR_IP: ${HUB_MAX_SSE_POR_IP:-}
+      HUB_MAX_MUDAS_POR_IP: ${HUB_MAX_MUDAS_POR_IP:-}
+    # Endurecimento: o hub não grava nada em disco, então o sistema de arquivos é só leitura e sem capabilities.
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

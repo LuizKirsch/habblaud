@@ -12,7 +12,7 @@
 //   node scripts/assets/generate.mjs pick <id> <sufixo>     escolhe a tomada "<id>@<sufixo>" como imagem bruta oficial
 //
 // As imagens brutas ficam em scripts/assets/.cache/raw/<id>.png; o pós-processamento
-// (scripts/assets/postprocess.py) gera os arquivos finais em client/public/assets/.
+// (scripts/assets/postprocess.py) gera os arquivos finais em apps/web/public/assets/.
 // Cada requisição é registrada em scripts/assets/generation-log.json (modelo, prompt, arquivo, custo).
 // A chave nunca é impressa nem gravada: só vai no header Authorization.
 import { mkdir, readFile, writeFile, copyFile, access, open, rm } from 'node:fs/promises';

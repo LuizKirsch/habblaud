@@ -2,7 +2,7 @@
 //
 // Pergunta (ou recebe por opção) o usuário, a senha (escondida, duas vezes), o nome do endereço (<nome>.local) e, se
 // quiser, um endereço próprio (ex.: meuclaude.home); e então:
-//   1. cria a CA local e o certificado do servidor (server/remote/tls.ts) em ~/.habblaud/remote-tls;
+//   1. cria a CA local e o certificado do servidor (apps/server/remote/tls.ts) em ~/.habblaud/remote-tls;
 //   2. grava no .env SÓ o hash scrypt da senha (nunca a senha), o nome, a porta e HABBLAUD_REMOTE_BIND=0.0.0.0;
 //   3. deixa o anúncio do <nome>.local rodando como serviço (npm run remote:mdns; LaunchAgent/systemd);
 //   4. mostra os endereços, a impressão digital da CA e o passo a passo do celular.
@@ -14,10 +14,10 @@ import { homedir, userInfo } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { addToList, readEnvValue, updateEnv } from '../server/remote/envfile';
-import { hashPassword } from '../server/remote/password';
-import { tr } from '../shared/i18n';
-import { caFingerprint, ensureServerCert, isValidDomain, isValidName, primaryIp, remoteTargets, remoteTlsBase, tlsPaths } from '../server/remote/tls';
+import { addToList, readEnvValue, updateEnv } from '../apps/server/remote/envfile';
+import { hashPassword } from '../apps/server/remote/password';
+import { tr } from '@habblaud/protocol/i18n';
+import { caFingerprint, ensureServerCert, isValidDomain, isValidName, primaryIp, remoteTargets, remoteTlsBase, tlsPaths } from '../apps/server/remote/tls';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ENV_FILE = join(ROOT, '.env');

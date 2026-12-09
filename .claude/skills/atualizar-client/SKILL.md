@@ -14,7 +14,7 @@ Regras:
 - Se algo falhar, pare, mostre o erro em uma frase e diga o que fazer. Sem `sudo`.
 
 ## 1. Achar a instalação
-- Se o diretório atual é o repositório (`git remote -v` com `LuizKirsch/habblaud`, existe `server/hub/`), use-o; senão use `~/habblaud-time`. Se não existir, diga para rodar `/instalacao-client` e pare.
+- Se o diretório atual é o repositório (`git remote -v` com `LuizKirsch/habblaud`, existe `apps/server/hub/`), use-o; senão use `~/habblaud-time`. Se não existir, diga para rodar `/instalacao-client` e pare.
 - `git status --short`: se houver alterações locais, pare e peça ao colega para resolver (não descarte nada).
 
 ## 2. Atualizar o código

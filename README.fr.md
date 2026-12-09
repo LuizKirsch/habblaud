@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="client/public/assets/brand/logo-mark@4x.png" width="96" alt="Logo de Habblaud : un petit immeuble en pixel art" />
+  <img src="apps/web/public/assets/brand/logo-mark@4x.png" width="96" alt="Logo de Habblaud : un petit immeuble en pixel art" />
 </p>
 
 <h1 align="center">Habblaud</h1>
@@ -525,7 +525,7 @@ légère teinte sépia, avec le badge **REPLAY 14:32**, et le fil d'activité co
 Le serveur enregistre la chronologie **à partir du moment où il est allumé** (impossible de reconstituer le passé) :
 des résumés de ce que le bureau affiche, sans les conversations, dans `~/.habblaud/timeline/` (dans Docker, dans le
 volume de données), avec une taille limite par jour et les **7 derniers jours** conservés. Pour ne pas enregistrer :
-`HABBLAUD_TIMELINE=0`. Détails dans [`server/README.md`](server/README.md#linha-do-tempo-timelapse).
+`HABBLAUD_TIMELINE=0`. Détails dans [`apps/server/README.md`](apps/server/README.md#linha-do-tempo-timelapse).
 
 Les personnages marchent plus vite pendant le replay, mais aux vitesses élevées, ceux qui restent peu de temps au
 bureau atteignent à peine leur poste ; sauter à un autre moment montre tout le monde déjà en place.
@@ -863,7 +863,7 @@ et signalements faits. Une fois par jour.
 **Données véridiques.** Le World ne fonctionne que si les immeubles sont vrais : modifier Habblaud pour envoyer des
 étages, agents, statuts, tokens ou personnages inventés ou gonflés enfreint les Conditions d'utilisation et fait bannir
 le compte (le serveur vérifie la plausibilité de chaque paquet). Modifier Habblaud pour autre chose reste libre (MIT).
-Comment Habblaud parle au World (en portugais) : [shared/world/README.md](shared/world/README.md).
+Comment Habblaud parle au World (en portugais) : [packages/protocol/world/README.md](packages/protocol/world/README.md).
 
 **Tester avec un serveur du monde local.** Pour qui développe le World, avec le serveur du monde qui tourne sur le même
 ordinateur (par exemple, dans Docker, publié sur le port 4848) :
@@ -898,7 +898,7 @@ portugais) : [sans compte](docs/screenshots/world-sem-conta.png), [liste d'atten
 - **Shells en cours :** dans les transcripts, chaque `Bash` en arrière-plan (ou commande longue au premier plan) devient
   un « shell » avec un libellé et un chronomètre, jusqu'à l'arrivée de la notification indiquant qu'il s'est terminé, a
   échoué ou a été interrompu.
-- **Vie sociale :** les groupes, les personnalités et les pièces sont une simulation du navigateur (`client/src/world/social/`),
+- **Vie sociale :** les groupes, les personnalités et les pièces sont une simulation du navigateur (`apps/web/src/world/social/`),
   sans aucun effet sur les vrais agents. La personnalité découle de la graine de chaque agent (elle est la même dans
   n'importe quel navigateur) ; les porte-monnaie sont stockés dans le `localStorage` du navigateur.
 - **Ce que fait chacun :** le serveur suit la fin des transcripts (`.jsonl`) des sessions ouvertes et traduit chaque
@@ -924,7 +924,7 @@ mod/      o mod do Habblaud e os plugins de permissões e de mensagens (plugins 
 
 | Route | Description |
 | --- | --- |
-| `GET /api/stream` | SSE avec les événements `snapshot`, `feed` et `notice` (format dans `shared/types.ts`). |
+| `GET /api/stream` | SSE avec les événements `snapshot`, `feed` et `notice` (format dans `packages/protocol/types.ts`). |
 | `GET /api/snapshot` | État actuel du bureau. |
 | `GET /api/agents/:id` | Détails d'un agent, avec jusqu'à 200 activités. |
 | `GET /api/agents/:id/terminal` | SSE du terminal (événements `init` et `append`) ; en accès local uniquement. |
@@ -945,7 +945,7 @@ mod/      o mod do Habblaud e os plugins de permissões e de mensagens (plugins 
 | `POST /api/codex/events` | Événements des hooks de Codex (session ouverte, outil, validation, fin du tour). En accès local uniquement. |
 | `/api/codex/bridge/poll` et `/ack` | `npm run codex:bridge` récupère les messages pour Codex et confirme leur remise. En accès local uniquement. |
 
-Plus de détails sur le serveur dans [`server/README.md`](server/README.md).
+Plus de détails sur le serveur dans [`apps/server/README.md`](apps/server/README.md).
 
 </details>
 
@@ -1262,7 +1262,7 @@ après une mise à jour, Habblaud peut cesser de fonctionner, totalement ou part
 
 ## Licence
 
-[MIT](LICENSE). Les images de `client/public/assets` (logo, illustrations, tableaux et affiches) ont été générées par
+[MIT](LICENSE). Les images de `apps/web/public/assets` (logo, illustrations, tableaux et affiches) ont été générées par
 IA pour ce projet et converties en pixel art par les scripts de `scripts/assets/`.
 
 ## Vie sociale

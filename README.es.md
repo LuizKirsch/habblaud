@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="client/public/assets/brand/logo-mark@4x.png" width="96" alt="Logo de Habblaud: un pequeño edificio en pixel art" />
+  <img src="apps/web/public/assets/brand/logo-mark@4x.png" width="96" alt="Logo de Habblaud: un pequeño edificio en pixel art" />
 </p>
 
 <h1 align="center">Habblaud</h1>
@@ -524,7 +524,7 @@ y el feed sigue mostrando lo que pasa ahora.
 El servidor graba la línea de tiempo **a partir del momento en que está encendido** (no se puede reconstruir el
 pasado): resúmenes de lo que muestra la oficina, sin conversaciones, en `~/.habblaud/timeline/` (en Docker, en el
 volumen de datos), con un límite de tamaño por día y los últimos **7 días** guardados. Para no grabar:
-`HABBLAUD_TIMELINE=0`. Detalles en [`server/README.md`](server/README.md#linha-do-tempo-timelapse).
+`HABBLAUD_TIMELINE=0`. Detalles en [`apps/server/README.md`](apps/server/README.md#linha-do-tempo-timelapse).
 
 Los personajes caminan más rápido en el replay, pero a velocidades altas quien pasa poco tiempo en la oficina casi no
 llega a su escritorio; saltar a otro punto los muestra a todos ya en su lugar.
@@ -855,7 +855,7 @@ hechas. Una vez al día.
 **Datos verdaderos.** El World solo funciona si los edificios son de verdad: cambiar Habblaud para enviar pisos,
 agentes, estados, tokens o personajes inventados o inflados rompe los Términos de Uso y banea la cuenta (el servidor
 comprueba la plausibilidad de cada paquete). Cambiar Habblaud para cualquier otra cosa sigue siendo libre (MIT). Cómo
-habla Habblaud con el World (en portugués): [shared/world/README.md](shared/world/README.md).
+habla Habblaud con el World (en portugués): [packages/protocol/world/README.md](packages/protocol/world/README.md).
 
 **Probar con un servidor del mundo local.** Para quien desarrolla el World, con el servidor del mundo corriendo en la
 propia computadora (por ejemplo, en Docker, publicado en el puerto 4848):
@@ -890,7 +890,7 @@ Cómo se ve la sección, en el modo demostración (`?mock=1&world=logged_out`, `
 - **Shells en ejecución:** en los transcripts, cada `Bash` en segundo plano (o comando largo en primer plano) se
   convierte en un "shell" con etiqueta y cronómetro, hasta que llega la notificación de que terminó, falló o fue
   interrumpido.
-- **Vida social:** las rondas, las personalidades y las monedas son una simulación del navegador (`client/src/world/social/`),
+- **Vida social:** las rondas, las personalidades y las monedas son una simulación del navegador (`apps/web/src/world/social/`),
   sin ningún efecto en los agentes de verdad. La personalidad sale de la semilla de cada agente (es la misma en
   cualquier navegador); los monederos quedan en el `localStorage` del navegador.
 - **Qué está haciendo cada uno:** el servidor sigue el final de los transcripts (`.jsonl`) de las sesiones abiertas y
@@ -916,7 +916,7 @@ mod/      o mod do Habblaud e os plugins de permissões e de mensagens (plugins 
 
 | Ruta | Descripción |
 | --- | --- |
-| `GET /api/stream` | SSE con los eventos `snapshot`, `feed` y `notice` (formato en `shared/types.ts`). |
+| `GET /api/stream` | SSE con los eventos `snapshot`, `feed` y `notice` (formato en `packages/protocol/types.ts`). |
 | `GET /api/snapshot` | Estado actual de la oficina. |
 | `GET /api/agents/:id` | Detalles de un agente, con hasta 200 actividades. |
 | `GET /api/agents/:id/terminal` | SSE de la terminal (eventos `init` y `append`); solo con acceso local. |
@@ -937,7 +937,7 @@ mod/      o mod do Habblaud e os plugins de permissões e de mensagens (plugins 
 | `POST /api/codex/events` | Eventos de los hooks de Codex (sesión abierta, herramienta, aprobación, fin del turno). Solo con acceso local. |
 | `/api/codex/bridge/poll` y `/ack` | `npm run codex:bridge` recoge los mensajes para Codex y confirma la entrega. Solo con acceso local. |
 
-Más detalles del servidor en [`server/README.md`](server/README.md).
+Más detalles del servidor en [`apps/server/README.md`](apps/server/README.md).
 
 </details>
 
@@ -1249,7 +1249,7 @@ después de una actualización, Habblaud puede dejar de funcionar, total o parci
 
 ## Licencia
 
-[MIT](LICENSE). Las imágenes en `client/public/assets` (logotipo, ilustraciones, cuadros y pósters) se generaron con
+[MIT](LICENSE). Las imágenes en `apps/web/public/assets` (logotipo, ilustraciones, cuadros y pósters) se generaron con
 IA para este proyecto y se convirtieron en pixel art con los scripts de `scripts/assets/`.
 
 ## Vida social

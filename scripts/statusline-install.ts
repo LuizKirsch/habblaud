@@ -18,9 +18,9 @@ import { accessSync, chmodSync, constants, existsSync, readFileSync, renameSync,
 import { homedir } from 'node:os';
 import { basename, delimiter, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { discoverClaudeDirs } from '../server/accounts/detect';
-import { describeStateMigration, LEGACY_NAME, migrateLegacyStateDir } from '../server/legacy';
-import { tr } from '../shared/i18n';
+import { discoverClaudeDirs } from '../apps/server/accounts/detect';
+import { describeStateMigration, LEGACY_NAME, migrateLegacyStateDir } from '../apps/server/legacy';
+import { tr } from '@habblaud/protocol/i18n';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const TAP_SCRIPT = join(ROOT, 'scripts', 'statusline-tap.mjs');
@@ -41,7 +41,7 @@ Contas: as mesmas do servidor (~/.claude* com projects/ ou sessions/, CLAUDE_CON
 HABBLAUD_CLAUDE_DIRS). Uso capturado em HABBLAUD_USAGE_DIR (padrão ~/.habblaud/usage).`);
 
 // ---------------------------------------------------------------------------------------------
-// Funções puras (testadas em server/test/statusline-install.test.ts)
+// Funções puras (testadas em apps/server/test/statusline-install.test.ts)
 // ---------------------------------------------------------------------------------------------
 
 /** Caracteres que dispensam aspas num comando de shell. */
