@@ -22,9 +22,9 @@ import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { discoverClaudeDirs } from '../server/accounts/detect';
+import { discoverClaudeDirs } from '../apps/server/accounts/detect';
 import { detectNodeCommand, quotePath, readSettings, tildify, writeSettings, type Settings } from './statusline-install';
-import { tr } from '../shared/i18n';
+import { tr } from '@habblaud/protocol/i18n';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const HOOK_SCRIPT = join(ROOT, 'mod', 'habblaud-permissoes', 'hooks', 'permission-hook.mjs');
@@ -46,7 +46,7 @@ export const STATUS_MESSAGE = tr('Aguardando resposta no Habblaud');
 const USAGE = tr('Uso: npm run hooks:<install|uninstall|status> [-- opções]\n\n  install     acrescenta o hook de permissão do Habblaud em cada conta (faz backup do settings.json)\n  uninstall   tira o hook do Habblaud de cada conta (os outros hooks ficam)\n  status      mostra se o hook está instalado e se o Habblaud está respondendo pedidos\n\nOpções:\n  --dry-run        mostra o que mudaria, sem gravar nada\n  --node <cmd>     comando do node usado no hook (padrão: detectado no PATH)\n  --port <n>       porta do Habblaud (padrão: HABBLAUD_PORT ou {0})\n  --timeout <s>    quanto o hook espera sua resposta no Habblaud antes de devolver o pedido ao terminal\n                   (padrão: {1} s)\n  -h, --help       mostra esta ajuda\n\nContas: as mesmas do servidor (~/.claude* com projects/ ou sessions/, CLAUDE_CONFIG_DIR ou\nHABBLAUD_CLAUDE_DIRS).', [DEFAULT_PORT, DEFAULT_TIMEOUT_S]);
 
 // ---------------------------------------------------------------------------------------------
-// Funções puras (testadas em server/test/hooks-install.test.ts)
+// Funções puras (testadas em apps/server/test/hooks-install.test.ts)
 // ---------------------------------------------------------------------------------------------
 
 export interface HookOptions {

@@ -1,6 +1,6 @@
 // Gera uma linha do tempo SÓ com dados fictícios para o timelapse (ex.: gravar o GIF do README).
-// Roda o simulador do modo demonstração (shared/demo/simulator.ts) offline, com relógio próprio, por
-// N horas simuladas, e grava com o mesmo gravador do servidor (server/history/timeline.ts) em
+// Roda o simulador do modo demonstração (packages/protocol/demo/simulator.ts) offline, com relógio próprio, por
+// N horas simuladas, e grava com o mesmo gravador do servidor (apps/server/history/timeline.ts) em
 // <pasta>/timeline/AAAA-MM-DD.jsonl. Nenhum dado real entra no arquivo.
 //
 //   npm run demo:timeline                                   # ontem, das 9h às 19h, em <tmp>/habblaud-demo
@@ -13,9 +13,9 @@ import { existsSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { DemoSimulator } from '../shared/demo/simulator';
-import { dayKey, isDayKey, shiftDay } from '../shared/timeline';
-import { TIMELINE_DIR, TimelineRecorder } from '../server/history/timeline';
+import { DemoSimulator } from '@habblaud/protocol/demo/simulator';
+import { dayKey, isDayKey, shiftDay } from '@habblaud/protocol/timeline';
+import { TIMELINE_DIR, TimelineRecorder } from '../apps/server/history/timeline';
 
 const HOUR = 3_600_000;
 
@@ -51,7 +51,7 @@ export interface DemoTimelineOptions {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Funções puras (testadas em server/test/demo-timeline.test.ts)
+// Funções puras (testadas em apps/server/test/demo-timeline.test.ts)
 // ---------------------------------------------------------------------------------------------
 
 export function parseArgs(argv: string[], now = Date.now()): DemoTimelineOptions {

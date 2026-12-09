@@ -4,13 +4,18 @@ import { build } from 'esbuild';
 import { writeBuildInfo } from './build-info.mjs';
 
 await build({
-  entryPoints: ['server/index.ts'],
+  entryPoints: ['apps/server/index.ts'],
   outfile: 'dist/server/index.js',
   bundle: true,
   platform: 'node',
   target: 'node20',
   format: 'esm',
-  packages: 'external',
+  // Pacotes do npm ficam de fora (o servidor só usa os opcionais, como node-pty); os do workspace (@habblaud/*) são
+  // TypeScript cru e entram no bundle.
+  plugins: [{
+    name: 'externos-menos-workspace',
+    setup: (b) => b.onResolve({ filter: /^[^./]/ }, (a) => (a.path.startsWith('@habblaud/') ? undefined : { path: a.path, external: true })),
+  }],
   sourcemap: true,
   logLevel: 'info',
 });

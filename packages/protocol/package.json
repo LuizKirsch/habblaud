@@ -1,0 +1,9 @@
+{
+  "name": "@habblaud/protocol",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*.json": "./*.json",
+    "./*": "./*.ts"
+  }
+}

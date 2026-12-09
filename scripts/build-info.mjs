@@ -1,6 +1,6 @@
 // Grava dist/build.json com o commit do Habblaud e se a cópia estava modificada (`npm run build:server` chama). O
-// server/build.ts lê o arquivo (readBuildInfo), e o `hello` do Habblaud World manda {commit, dirty} para o servidor
-// saber se é uma release oficial (shared/world/protocol.ts, BuildInfo).
+// apps/server/build.ts lê o arquivo (readBuildInfo), e o `hello` do Habblaud World manda {commit, dirty} para o servidor
+// saber se é uma release oficial (packages/protocol/world/protocol.ts, BuildInfo).
 //
 // - commit: `git rev-parse HEAD`; sem git (pasta baixada como .zip, build do Docker, que não leva o .git) = "unknown".
 // - dirty: algum arquivo VERSIONADO modificado (`git status --porcelain --untracked-files=no`). Arquivos fora do git

@@ -3,12 +3,12 @@
 // Não falha o build: um texto sem tradução simplesmente aparece em PT.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { EN } from '../shared/locales/en';
-import { ES } from '../shared/locales/es';
-import { FR } from '../shared/locales/fr';
+import { EN } from '@habblaud/protocol/locales/en';
+import { ES } from '@habblaud/protocol/locales/es';
+import { FR } from '@habblaud/protocol/locales/fr';
 
 const ROOT = join(import.meta.dirname, '..');
-const DIRS = ['client/src', 'shared', 'server', 'scripts'];
+const DIRS = ['apps/web/src', 'packages/protocol', 'apps/server', 'apps/hub/src', 'scripts', 'mod'];
 const DICTS: Record<string, Readonly<Record<string, string>>> = { en: EN, es: ES, fr: FR };
 
 /** Primeiro argumento literal de cada tr('...') do código (sem os testes). */

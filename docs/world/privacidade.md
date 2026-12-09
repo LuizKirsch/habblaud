@@ -60,7 +60,7 @@ mundo e o seu prédio entra na cidade. Pela conexão sai **só** isto:
 | O social leve, quando você aperta (`like`/`unlike`, `greet`, `block`/`unblock`, `report`, `stamp`, `knock`, `teleport`, `summary.seen`) | Só ids e itens de lista: o prédio (`buildingId`) ou a pessoa (`playerId`) que o mundo deu, o cumprimento (`greetingId`), o carimbo (`stampId`) e o motivo da denúncia (`reason`) das listas fixas, e o código do prédio ("HB-XXXX", como você digitou) no "Ir para". Nenhum texto livre | Curtir, cumprimentar, bloquear, denunciar, deixar um carimbo, bater na porta, ir até um prédio e dizer que viu o "Enquanto você estava fora" |
 
 O pacote do prédio tem estes campos e mais nenhum (o formato exato está em
-[`shared/world/schema.json`](../../shared/world/schema.json); um teste confere que cada campo dele está nesta página):
+[`packages/protocol/world/schema.json`](../../shared/world/schema.json); um teste confere que cada campo dele está nesta página):
 
 | Campo | O que é | Por quê |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ O pacote do prédio tem estes campos e mais nenhum (o formato exato está em
 | `agents` (do andar) | Um por agente principal ou subagente trabalhando, esperando, à toa ou de olho num shell | O personagem fazendo a coisa certa na mesa certa |
 | `id` (do agente) | Id aleatório (`a_` e 8 caracteres), com as mesmas trocas do id do andar | Saber quem é quem no pacote |
 | `kind` e `parentId` | Principal (`main`) ou subagente (`sub`) e, no subagente, o id **do mundo** do agente que o chamou (ausente se esse agente já saiu) | O subagente perto de quem o chamou |
-| `provider` | `claude` ou `codex` | O visual da ferramenta |
+| `provider` | `claude` ou `codex` | O visual da ferramenta. Agentes do OpenCode e do Grok Build não entram neste pacote (o protocolo não os conhece, e mandá-los como Claude seria outro produto). Os tokens que o Meu dia já somou deles continuam no total do prédio, porque esse total é de todos os agentes reais da máquina |
 | `status` | `working`, `waiting`, `idle` ou `shell`. **Sem** "desde quando" | O que o personagem está fazendo |
 | `look` | A dica visual do personagem (`f` ou `m`) | O corpo e o nome combinarem |
 | `name` | Um nome sorteado da lista de nomes do Habblaud a partir do id aleatório do mundo (nunca o nome do escritório, editado ou não) | O personagem ter um nome |
@@ -204,14 +204,14 @@ exemplo). Quem não quiser nem isso usa o modo discreto ou pausa.
 
 ## Como a garantia é mantida
 
-1. **O protocolo é público e fechado:** [`shared/world/protocol.ts`](../../shared/world/protocol.ts) e
+1. **O protocolo é público e fechado:** [`packages/protocol/world/protocol.ts`](../../shared/world/protocol.ts) e
    [`schema.json`](../../shared/world/schema.json) definem cada campo; o servidor recusa qualquer outro.
-2. **Um arquivo só monta o pacote do prédio:** [`shared/world/projection.ts`](../../shared/world/projection.ts), que
+2. **Um arquivo só monta o pacote do prédio:** [`packages/protocol/world/projection.ts`](../../shared/world/projection.ts), que
    recebe das salas só o id e nunca recebe contas, uso nem estatísticas. Os testes conferem cada chave do pacote
    contra a lista do `schema.json`, que nenhum texto do escritório (caminhos, nomes de sala, títulos, atividades,
    comandos, tarefas, branch, modelo, conta, e-mail, nomes editados) aparece nele e que nenhum número parece um horário.
 3. **Você vê o que foi enviado:** Habblaud World › Ver o que foi enviado (o botão de cidade na barra do topo) mostra o JSON exato da última
    remessa, a hora, o tamanho e a resposta do servidor (aceito, ou o motivo da recusa). É o mesmo objeto que foi para
    o fio.
-4. **Código aberto:** quem revisa um pull request que mexe em `shared/world/` ou `server/world/` confere esta lista
+4. **Código aberto:** quem revisa um pull request que mexe em `packages/protocol/world/` ou `apps/server/world/` confere esta lista
    contra o que o código manda ([`CONTRIBUTING.md`](../../CONTRIBUTING.md)).

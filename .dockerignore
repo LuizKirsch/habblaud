@@ -5,11 +5,14 @@
 !package-lock.json
 !tsconfig.json
 !vite.config.ts
-!client/
-!shared/
-!server/
+!apps/web/
+!apps/server/
+!packages/
 !scripts/build-server.mjs
 !scripts/build-info.mjs
+# O hub do time (apps/hub/Dockerfile usa a raiz como contexto); o build dele roda dentro da imagem.
+!apps/hub/
+apps/hub/dist
 
 # Mesmo dentro das pastas incluídas: nada de lixo local.
 **/node_modules

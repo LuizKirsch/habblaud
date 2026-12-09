@@ -1,9 +1,9 @@
 // Capturas da seção do Habblaud World no modo demonstração (?mock=1&world=approved: só dados fictícios do
 // FakeWorldApi, nada do escritório de verdade): o cartão "Seu prédio" (docs/screenshots/world-predio.png), a janela
 // "Ver o que foi enviado" (docs/screenshots/world-enviado.png) e a cidade de mentira (&scene=city: só prédios e
-// jogadores fictícios do FakeWorldStream de client/src/net/world-stream.ts) no fim da tarde (world-cidade.png), o
+// jogadores fictícios do FakeWorldStream de apps/web/src/net/world-stream.ts) no fim da tarde (world-cidade.png), o
 // cartão de um prédio (world-cartao.png) e a visita ao prédio do vizinho (o interior de exemplo de
-// shared/world/visit-sample.ts): o escritório por dentro (world-visita.png) e o painel com o cartão de um agente
+// packages/protocol/world/visit-sample.ts): o escritório por dentro (world-visita.png) e o painel com o cartão de um agente
 // (world-visita-painel.png). Durante a visita, nenhuma requisição a /api sai da página (o modo demonstração não tem
 // servidor; ao vivo, a cena só fala com /api/world/*). O social leve (Fase 5): a roda de cumprimentos com os balões
 // (world-social.png) e a praça de noite com o termômetro da meta e os fogos (world-praca.png, pelo botão de teste de
