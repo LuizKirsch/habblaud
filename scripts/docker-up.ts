@@ -33,7 +33,7 @@
 // versões anteriores, o tap de statusline (npm run usage:install). Os dois gravam os números na pasta
 // montada em /usage. Sem eles, vale o cache do /usage lido das contas ao subir.
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -53,6 +53,43 @@ const STATE_DIR = join(HOME, '.habblaud');
 const OVERRIDE_FILE = join(ROOT, 'docker-compose.override.yml');
 /** O .env desta pasta, que o Compose lê sozinho. */
 const ENV_FILE = join(ROOT, '.env');
+const IS_MAIN = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+
+/** Variáveis só desta máquina (fora do git), lidas antes de tudo: as constantes abaixo já dependem delas. */
+const HOST_ENV_FILE = join(ROOT, '.habblaud-host.env');
+export const HOST_ENV_TEMPLATE = `# Variáveis só desta máquina, lidas pelo npm run docker:up (fora do git). Tire o # da linha que for usar.
+# Valor que já vem do shell ganha do arquivo. Em Linux e macOS com as contas em ~/.claude* e ~/.codex*, nada aqui
+# é preciso.
+#
+# Pastas das contas do Claude Code, separadas por vírgula (ex.: no WSL, as do Claude Code do Windows):
+# export HABBLAUD_CLAUDE_DIRS=/mnt/c/Users/<você>/.claude,/home/<você>/.claude
+# Pastas das contas do Codex:
+# export HABBLAUD_CODEX_DIRS=/mnt/c/Users/<você>/.codex
+# Pasta do uso de 5h/semanal gravado pelo mod (padrão: ~/.habblaud/usage):
+# export HABBLAUD_USAGE_DIR=/mnt/c/Users/<você>/.habblaud/usage
+`;
+
+/** Aplica as linhas `[export ]CHAVE=valor` em env, sem sobrescrever o que já está definido. */
+export function applyHostEnv(content: string, env: NodeJS.ProcessEnv): string[] {
+  const applied: string[] = [];
+  for (const line of content.split(/\r?\n/)) {
+    const m = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$/.exec(line);
+    if (!m || env[m[1]] !== undefined) continue;
+    env[m[1]] = m[2].trim().replace(/^(['"])(.*)\1$/, '$2');
+    applied.push(m[1]);
+  }
+  return applied;
+}
+
+if (IS_MAIN) {
+  if (!existsSync(HOST_ENV_FILE)) {
+    writeFileSync(HOST_ENV_FILE, HOST_ENV_TEMPLATE);
+    console.log(tr('[docker-up] Criei o .habblaud-host.env: preencha só se as contas não estiverem nas pastas padrão.'));
+  } else {
+    const applied = applyHostEnv(readFileSync(HOST_ENV_FILE, 'utf8'), process.env);
+    if (applied.length) console.log(tr('[docker-up] Variáveis do .habblaud-host.env: {0}', [applied.join(', ')]));
+  }
+}
 /** Uso capturado no host pelo mod do Habblaud ou pelo tap de statusline (scripts/statusline-tap.mjs). */
 const USAGE_DIR = process.env.HABBLAUD_USAGE_DIR?.trim() ? resolve(process.env.HABBLAUD_USAGE_DIR.trim()) : join(STATE_DIR, 'usage');
 /** Onde essa pasta aparece no container. */
@@ -851,7 +888,7 @@ async function main(): Promise<void> {
 }
 
 // Executa só quando chamado direto (importar o módulo, ex. em testes, não sobe nada).
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (IS_MAIN) {
   main().catch((err: unknown) => {
     if (err instanceof FatalError) console.error(tr('[docker-up] Erro: {0}', [err.message]));
     else console.error(tr('[docker-up] Erro inesperado:'), err);

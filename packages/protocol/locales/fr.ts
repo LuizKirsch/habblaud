@@ -1313,6 +1313,8 @@ export const FR: Readonly<Record<string, string>> = {
   "  Logs: npm run docker:logs · Parar: npm run docker:down": "  Journaux : npm run docker:logs · Arrêter : npm run docker:down",
   "não consegui conferir o mod do Habblaud ({0}).": "impossible de vérifier le mod Habblaud ({0}).",
   "[docker-up] Erro: {0}": "[docker-up] Erreur : {0}",
+  "[docker-up] Criei o .habblaud-host.env: preencha só se as contas não estiverem nas pastas padrão.": "[docker-up] .habblaud-host.env créé : remplissez-le seulement si les comptes ne sont pas dans les dossiers par défaut.",
+  "[docker-up] Variáveis do .habblaud-host.env: {0}": "[docker-up] Variables du .habblaud-host.env : {0}",
   "[docker-up] Erro inesperado:": "[docker-up] Erreur inattendue :",
 
   // scripts/hooks-install.ts

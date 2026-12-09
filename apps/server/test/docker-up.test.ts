@@ -4,6 +4,8 @@ import type { DetectedAccount } from '../accounts/detect';
 import { legacyEnvWarning } from '../legacy';
 import {
   accountsPayload,
+  applyHostEnv,
+  HOST_ENV_TEMPLATE,
   CODEX_MOUNTED_SUBDIRS,
   codexAccountsPayload,
   codexDisabled,
@@ -224,5 +226,15 @@ describe('docker-up: migração do nome antigo (CodeTown)', () => {
     expect(msg).toBe('variáveis do nome antigo ignoradas no .env: CODETOWN_BIND → HABBLAUD_BIND, CODETOWN_PORT → HABBLAUD_PORT. Renomeie para valer de novo.');
     expect(msg).not.toContain('0.0.0.0');
     expect(envFileKeys('')).toEqual([]);
+  });
+});
+
+describe('applyHostEnv (.habblaud-host.env)', () => {
+  it('aplica export/sem export e aspas, sem sobrescrever o que veio do shell; o modelo não aplica nada', () => {
+    const env: NodeJS.ProcessEnv = { HABBLAUD_CODEX_DIRS: '/do/shell' };
+    const applied = applyHostEnv('# comentário\nexport HABBLAUD_CLAUDE_DIRS=/a,/b\nHABBLAUD_USAGE_DIR="/u"\r\nexport HABBLAUD_CODEX_DIRS=/do/arquivo\n', env);
+    expect(applied).toEqual(['HABBLAUD_CLAUDE_DIRS', 'HABBLAUD_USAGE_DIR']);
+    expect(env).toEqual({ HABBLAUD_CODEX_DIRS: '/do/shell', HABBLAUD_CLAUDE_DIRS: '/a,/b', HABBLAUD_USAGE_DIR: '/u' });
+    expect(applyHostEnv(HOST_ENV_TEMPLATE, {})).toEqual([]);
   });
 });

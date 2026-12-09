@@ -33,7 +33,7 @@
     "docker:up": "tsx scripts/docker-up.ts",
     "docker:down": "tsx scripts/docker-up.ts --down",
     "docker:logs": "docker compose logs -f habblaud",
-    "hub:up": "docker compose -f apps/hub/docker-compose.yml up --build -d",
+    "hub:up": "node -e \"try{require('fs').copyFileSync('apps/hub/.env.example','apps/hub/.env',1)}catch{}\" && docker compose -f apps/hub/docker-compose.yml up --build -d",
     "hub:down": "docker compose -f apps/hub/docker-compose.yml down",
     "hub:logs": "docker compose -f apps/hub/docker-compose.yml logs -f hub",
     "usage:install": "tsx scripts/statusline-install.ts install",
